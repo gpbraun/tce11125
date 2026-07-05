@@ -1,0 +1,13 @@
+% Estado-base permeavel U(y) = A + B e^{gamma y} (gamma = Re vw) para varios gamma.
+\begin{tikzpicture}
+  \begin{axis}[tceaxis,
+      xlabel={$U(y)$}, ylabel={$y$},
+      xmin=-1.15, xmax=1.15, ymin=-1, ymax=1,
+    domain=-1:1, samples=120]
+    \draw[refline] (axis cs:0,-1) -- (axis cs:0,1);
+    \addplot[estavel]        ({\baseGa},x); \addlegendentry{$\gamma=0$ (Couette)}
+    \addplot[curva,paletaC]  ({\baseGb},x); \addlegendentry{$\gamma=5$}
+    \addplot[curva,paletaD]  ({\baseGc},x); \addlegendentry{$\gamma=15$}
+    \addplot[curva,paletaE]  ({\baseGd},x); \addlegendentry{$\gamma=40$}
+  \end{axis}
+\end{tikzpicture}

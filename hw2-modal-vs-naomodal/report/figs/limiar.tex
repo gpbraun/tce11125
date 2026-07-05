@@ -1,0 +1,11 @@
+% Limiar de transicao: eps_c(R) em log-log + ajuste eps_c = a R^(-b) (inclinacao -b ~ -2).
+\begin{tikzpicture}
+  \begin{loglogaxis}[tceaxis,
+      xlabel={$R$}, ylabel={$\varepsilon_c$},
+      xmin=20, xmax=160, ymin=3e-4, ymax=2e-2,
+    domain=22:150, samples=40]
+    \addplot[estavel]{\limiarFit};
+    \addplot[ptinstavel] table[x=R,y=epsc] {../results/limiar.dat};
+    \legend{$\varepsilon_c = a\,R^{-b}$,simulacoes}
+  \end{loglogaxis}
+\end{tikzpicture}

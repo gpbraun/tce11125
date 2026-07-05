@@ -1,0 +1,25 @@
+% Paisagem de energia V(x) do sistema gradiente x' = -V'(x), para quatro valores de
+% alpha. Os minimos
+% de V sao estados estaveis (poco laminar em x=0 e pocos turbulentos em x_externo); os
+% maximos sao os
+% estados de borda (barreiras). Em -1<alpha<0 (curva alpha=-0,5) coexistem tres pocos: a
+% biestabilidade
+% e a histerese da bifurcacao subcritica aparecem como a coexistencia do poco laminar e dos pocos
+% turbulentos, separados pela barreira do edge state. Para alpha>0 o poco laminar vira um
+% maximo local
+% (x=0 instavel). Os pocos turbulentos descem para fora do quadro (sao profundos).
+\begin{tikzpicture}
+  \begin{axis}[tceaxis, xlabel={$x$}, ylabel={$V(x)$},
+      xmin=-1.62, xmax=1.62, ymin=-0.45, ymax=0.4, domain=-1.62:1.62, samples=160,
+    restrict y to domain=-0.45:0.4, title={paisagem de energia $V(x)$}]
+    \draw[refline] (axis cs:-1.62,0) -- (axis cs:1.62,0);
+    \addplot[paletaA, line width=1.3pt]{\potUm};
+    \addplot[paletaB, line width=1.3pt]{\potDois};
+    \addplot[paletaC, line width=1.3pt]{\potTres};
+    \addplot[paletaD, line width=1.3pt]{\potQuatro};
+    \legend{$\alpha=-1{,}3$, $\alpha=-0{,}5$, $\alpha=0$, $\alpha=0{,}3$}
+    \node[anchor=north, font=\scriptsize, CorRef] at (axis cs:0,-0.02) {po\c{c}o laminar};
+    \node[anchor=south, font=\scriptsize, CorRef] at (axis cs:0.55,0.2) {barreira};
+    \node[anchor=north, font=\scriptsize, CorRef] at (axis cs:1.3,-0.32) {po\c{c}o turbulento};
+  \end{axis}
+\end{tikzpicture}

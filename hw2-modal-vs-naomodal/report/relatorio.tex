@@ -1,0 +1,414 @@
+\documentclass{tcerelatorio}
+\addbibresource{../../reports/referencias.bib}
+
+\input{../results/hw2-macros.tex}
+
+\title{Estabilidade modal e não-modal}
+\author{Gabriel Braun}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Formulação do problema}
+
+A distinção entre estabilidade \emph{modal} e \emph{não-modal} é central no estudo da transição em
+escoamentos cisalhantes \cite{schmid2001}. A análise modal pergunta o que acontece com
+uma perturbação
+em tempos muito longos e responde olhando os autovalores do operador linearizado: se
+todos têm parte real
+negativa, a perturbação acaba decaindo e o equilíbrio é assintoticamente estável. A
+análise não-modal
+pergunta o que acontece em tempos curtos e expõe um fenômeno que os autovalores sozinhos
+não capturam: o
+crescimento transiente. Quando o operador é não-normal, ou seja, quando não comuta com o
+seu adjunto,
+seus autovetores não são ortogonais e a combinação de modos que individualmente decaem
+pode crescer
+substancialmente antes de decair. O sistema de quatro equações analisado a seguir, tomado da
+literatura sobre escoamentos cisalhantes \cite{waleffe1997,baggett1997}, exibe num espaço de baixa
+dimensão a estabilidade assintótica, a não-normalidade e a transição subcrítica simultaneamente.
+
+\begin{problema}\label{prob:bt}
+  Considere o sistema de quatro equações diferenciais ordinárias
+  \begin{equation}\label{eq:bt}
+    \begin{aligned}
+      \dot{x} &= -\frac{x}{R} + y\,(1-w) - \gamma z^{2}, &\qquad
+      \dot{y} &= -\frac{y}{R} + \delta z^{2},\\[2pt]
+      \dot{z} &= -\frac{z}{R} + z\,(\gamma x - \delta y), &\qquad
+      \dot{w} &= -\frac{w}{R} + x\,y,
+    \end{aligned}
+  \end{equation}
+  em que $R$, $\gamma$ e $\delta$ são os parâmetros de controle, com $\gamma = \delta = 1$. O estado
+  estacionário trivial é assintoticamente estável, mas suscetível a crescimento transiente cuja
+  intensidade é controlada por $R$, e a bifurcação é subcrítica. Pede-se:
+  \begin{enumerate}
+    \item usar uma análise linear e modal (autovalores) para verificar a estabilidade assintótica do
+      estado estacionário trivial em função de $R$;
+    \item usar uma análise linear e não-modal (autovetores) para verificar o crescimento
+      transiente do
+      estado estacionário trivial em função de $R$;
+    \item traçar um diagrama de bifurcação por simulações não-lineares mostrando que a
+      amplitude crítica
+      de perturbação $\varepsilon_c$, acima da qual ocorre transição para uma solução não-trivial,
+      depende de $R$ segundo $\varepsilon_c = a/R^{b}$, em que $a$ e $b$ são constantes positivas.
+  \end{enumerate}
+\end{problema}
+
+O sistema~\eqref{eq:bt} é uma variação de baixa dimensão de modelos do processo
+auto-sustentado em escoamentos cisalhantes \cite{waleffe1997,baggett1997}. O termo
+$-u_i/R$ representa a
+dissipação viscosa, comum a todas as variáveis, enquanto os termos quadráticos
+representam as interações
+não-lineares que redistribuem energia entre os modos. A próxima seção mostra que a parte
+linear concentra
+toda a estrutura não-trivial num único acoplamento, responsável pela não-normalidade.
+
+\section{Estabilidade modal: os autovalores}
+
+Uma perturbação $\mathbf{u}=(x,y,z,w)$ em torno do estado trivial evolui, em primeira ordem, segundo
+$\dot{\mathbf u} = \mathsf{A}\,\mathbf u$, em que $\mathsf{A}$ é o jacobiano do campo
+avaliado na origem.
+Derivando cada equação e anulando os termos quadráticos, obtém-se
+\[
+  \mathsf{A} =
+  \begin{pmatrix}
+    -1/R & 1 & 0 & 0\\
+    0 & -1/R & 0 & 0\\
+    0 & 0 & -1/R & 0\\
+    0 & 0 & 0 & -1/R
+  \end{pmatrix}.
+\]
+Toda a estrutura linear não-trivial está no elemento $\mathsf{A}_{12}=1$, que acopla $y$ a $x$: uma
+perturbação em $y$ força o crescimento de $x$. As variáveis $z$ e $w$ desacoplam em
+primeira ordem. Por
+ser triangular, a matriz tem os quatro autovalores na diagonal,
+\begin{equation}\label{eq:autovalor}
+  \eqAutovalor,
+\end{equation}
+todos reais e iguais (autovalor quádruplo). No plano computacional a matriz é montada por uma função
+\wlinline{linearMatrix[R]}, e o espectro é simplesmente obtido aplicando-lhe
+\wlinline{Eigenvalues}, sem
+necessidade de qualquer aproximação numérica: o resultado é exatamente o autovalor
+quádruplo $-1/R$. É
+assim que o fato analítico do parágrafo anterior se verifica no código:
+\begin{wl}
+  (* jacobiano na origem: bloco de Jordan no canto superior *)
+  linearMatrix[r_] := {
+    {-1/r, 1, 0, 0},
+    {0, -1/r, 0, 0},
+    {0, 0, -1/r, 0},
+  {0, 0, 0, -1/r}};
+  A = linearMatrix[R];
+  (* espectro exato: autovalor quadruplo -1/r *)
+  Eigenvalues[A]
+\end{wl}
+Como $\mathrm{Re}\,\lambda = -1/R < 0$ para todo $R>0$ em \eqref{eq:autovalor}, o
+estado trivial é assintoticamente estável, qualquer que seja $R$. A
+Figura~\ref{fig:espectro} mostra esse
+autovalor em função de $R$: ele permanece negativo, aproximando-se de zero quando $R$
+cresce, de modo que
+o sistema é cada vez mais fracamente estável, mas nunca instável.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/espectro.tex}
+  \caption{Autovalor (quádruplo) $\mathrm{Re}\,\lambda=-1/R$ do operador linearizado em
+    função de $R$.
+    A parte real é negativa para todo $R>0$, confirmando a estabilidade assintótica do
+    estado trivial; o
+  decaimento torna-se mais lento à medida que $R$ aumenta.}
+  \label{fig:espectro}
+\end{figure}
+
+A análise modal se completa com o pseudoespectro, uma quantidade que generaliza os
+autovalores. Para um
+número $\epsilon>0$, o $\epsilon$-pseudoespectro de $\mathsf{A}$ é o conjunto dos pontos
+$z$ do plano
+complexo em que o menor valor singular de $z\mathsf{I}-\mathsf{A}$ não excede $\epsilon$, ou seja,
+$\{\,z:\sigma_{\min}(z\mathsf{I}-\mathsf{A})\le\epsilon\,\}$. Como
+$\sigma_{\min}(z\mathsf{I}-\mathsf{A})=1/\lVert(z\mathsf{I}-\mathsf{A})^{-1}\rVert_2$,
+esse conjunto mede o
+quanto o resolvente $(z\mathsf{I}-\mathsf{A})^{-1}$ se amplia na vizinhança do espectro.
+Num operador
+normal o resolvente só explode sobre os autovalores, e o $\epsilon$-pseudoespectro se
+reduz a discos de
+raio $\epsilon$ em torno de cada um deles. Num operador não-normal o resolvente permanece
+grande longe do
+espectro, e o pseudoespectro se estende bem além dos autovalores. A
+Figura~\ref{fig:pseudo} mostra isso para
+o presente operador.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/pseudoespectro.tex}
+  \caption{Pseudoespectro do operador linearizado em $R=50$: contornos de
+    $\sigma_{\min}(z\mathsf{I}-\mathsf{A})=\epsilon$ no plano complexo, para
+    $\epsilon=0{,}03;\,0{,}06;\,0{,}12;\,0{,}2$, com o autovalor (quádruplo) marcado em
+    $z=-1/R=-0{,}02$. Em lugar de cercar o autovalor em pequenos discos, como num operador
+    normal, os contornos se alongam para a direita e ultrapassam o eixo imaginário (linha cinza,
+    $\mathrm{Re}\,z=0$), protraindo no semiplano direito. Essa protrusão do
+    pseudoespectro para além do
+    espectro estável é a
+  assinatura geométrica da não-normalidade e a origem do crescimento transiente discutido adiante.}
+  \label{fig:pseudo}
+\end{figure}
+
+Os autovalores coincidem, mas a matriz não é diagonalizável: o bloco
+superior esquerdo, $\bigl(
+  \begin{smallmatrix} -1/R & 1\\ 0 & -1/R
+\end{smallmatrix}\bigr)$, é um bloco de
+Jordan, com um único autovetor para os dois autovalores que ali se repetem. Uma matriz
+com autovetores
+não ortogonais (ou, no limite, deficientes) é não-normal, e para operadores não-normais
+os autovalores
+descrevem apenas o comportamento assintótico. O crescimento em tempos curtos exige a
+análise não-modal.
+
+\section{Não-normalidade e crescimento transiente}
+
+Diz-se que um operador $\mathsf{A}$ é normal quando comuta com o seu adjunto,
+$\mathsf{A}\mathsf{A}^{\dagger}=\mathsf{A}^{\dagger}\mathsf{A}$, o que equivale a possuir
+um conjunto
+ortogonal de autovetores. Verifica-se de imediato que a matriz acima não é simétrica, pois
+$\mathsf{A}_{12}=1$ enquanto $\mathsf{A}_{21}=0$, logo é não-normal. No código, esse
+diagnóstico é feito
+diretamente, comparando a matriz com a sua transposta por \wlinline{SameQ[A, Transpose[A]]}: o
+resultado é falso, de modo que o operador não é simétrico (e, sendo real, tampouco normal). A
+consequência prática é que a energia de uma perturbação, $E(t)=\lVert\mathbf
+u(t)\rVert^{2}$, pode crescer
+transitoriamente mesmo com todos os autovalores no semiplano estável.
+
+Para quantificar esse efeito mede-se o ganho ótimo, definido como a maior amplificação de
+energia possível
+em um dado instante sobre todas as condições iniciais,
+\begin{equation}\label{eq:ganho}
+  G(t) = \max_{\mathbf u_0 \neq 0}
+  \frac{\lVert \mathbf u(t)\rVert^{2}}{\lVert \mathbf u_0\rVert^{2}}
+  = \bigl\lVert e^{t\mathsf{A}} \bigr\rVert_{2}^{2},
+\end{equation}
+que é o quadrado do maior valor singular do propagador $e^{t\mathsf{A}}$. No código, esse
+cálculo está
+encapsulado na função \wlinline{OptimalGrowth[A, t]}, que monta o propagador com
+\wlinline{MatrixExp},
+extrai o seu maior valor singular com \wlinline{SingularValueList} e o eleva ao quadrado,
+tomando a norma
+de energia $\mathsf{M}=\mathsf{I}$ (as variáveis do modelo são as próprias amplitudes). A
+varredura em $t$
+fica a cargo de \wlinline{GrowthCurve[A, {t0, t1, dt}]}, que tabela $\{t, G(t)\}$, e o
+máximo de cada
+curva, com o instante em que ocorre, vem de \wlinline{Gmax[A, {t0, t1, dt}]}:
+\begin{wl}
+  (* ganho otimo: maior valor singular do propagador ao quadrado *)
+  OptimalGrowth[a_, t_] :=
+  First[SingularValueList[MatrixExp[t N[a]]]]^2;
+  GrowthCurve[a_, {t0_, t1_, dt_}] :=
+  Table[{t, OptimalGrowth[a, t]}, {t, t0, t1, dt}];
+  Gmax[a_, {t0_, t1_, dt_}] := Module[{curve, best},
+    curve = GrowthCurve[a, {t0, t1, dt}];
+    best = MaximalBy[curve, Last, 1][[1]];
+  {Last[best], First[best]}];
+  curva = GrowthCurve[A, {0, 6 R, R/200}];
+  {gmax, tOtimo} = Gmax[A, {0, 6 R, R/200}];
+\end{wl}
+O comportamento do ganho ótimo \eqref{eq:ganho} se entende a partir do bloco de Jordan:
+como $e^{t\mathsf{A}}$
+contém o fator
+$t\,e^{-t/R}$, a energia cresce como $t^{2}$ em tempos curtos, atinge um máximo em torno
+do instante ótimo
+$t\simeq R$ e só então decai. A Figura~\ref{fig:crescimento}(esquerda) mostra $G(t)$ para
+vários valores
+de $R$: o ganho é tanto maior quanto maior $R$. Varrendo $R$ e coletando o par
+$\{R, G_{\max}\}$, ajusta-se uma lei de potência aos dados: tomando o logaritmo,
+o ajuste $\log G_{\max}=c_G + p_G\,\log R$ é feito com \wlinline{FindFit}, de onde saem o
+coeficiente
+$c_G$ e o expoente $p_G$. A Figura~\ref{fig:crescimento}(direita) mostra que o ganho
+máximo segue uma lei de potência,
+\begin{equation}\label{eq:gmax}
+  G_{\max}\approx \coefGmax\,R^{\expGmax} \sim R^{2}.
+\end{equation}
+A amplificação transiente é, portanto, controlada por $R$, com intensidade que cresce com o
+quadrado do parâmetro.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/crescimento.tex}
+  \caption{Esquerda: ganho de energia $G(t)$ (escala logarítmica) para $R=25,50,100,200$; cada curva
+    cresce, atinge um máximo perto de $t\simeq R$ e decai, com amplitude crescente em
+    $R$. Direita: ganho
+    máximo $G_{\max}$ em função de $R$ em escala log-log; os pontos seguem a reta de inclinação
+  $\expGmax$, confirmando $G_{\max}\sim R^{2}$.}
+  \label{fig:crescimento}
+\end{figure}
+
+\section{Limiar de transição}
+
+A análise linear estabelece que perturbações infinitesimais sempre decaem, ainda que após
+uma excursão
+transiente. A questão subcrítica é distinta: existe uma amplitude finita acima da qual a
+perturbação, em
+vez de retornar ao repouso, é capturada por um estado não-trivial. Como o equilíbrio trivial é
+linearmente estável, essa transição é genuinamente não-linear e só pode ser estudada integrando as
+equações completas.
+
+O mecanismo encadeia o crescimento transiente e as não-linearidades. Perturba-se o
+sistema ao longo da
+direção de maior crescimento, o eixo $y$, com uma pequena semente em $z$, necessária
+porque o plano $z=0$
+é invariante sob a dinâmica. A amplificação transiente leva $x$ a valores da ordem de
+$\varepsilon R$, o
+que torna $x-y>1/R$ e faz a taxa efetiva de $z$, igual a $-1/R + (x-y)$, ficar positiva:
+a semente em $z$
+é então amplificada e, realimentando $y$ pelo termo $z^{2}$, conduz o sistema ao estado não-trivial.
+
+Cada teste numérico parte de uma função \wlinline{finalNorm[R, eps]}, que integra o
+sistema não-linear
+completo com \wlinline{NDSolve} a partir da condição inicial
+$\mathbf{u}(0)=\varepsilon\,\hat{\mathbf{d}}$
+e devolve a norma $\|\mathbf{u}\|$ ao fim do horizonte de tempo, com uma guarda contra divergência
+numérica via \wlinline{WhenEvent}. A partir dela, \wlinline{transitions[R, eps]} apenas
+testa se essa
+norma final ultrapassa um limiar fixo, isto é, se a trajetória de fato transitou ao
+estado não-trivial em
+vez de relaminarizar. A
+amplitude crítica $\varepsilon_c$ é a menor perturbação que dispara esse encadeamento,
+calculada pela
+função \wlinline{criticalAmplitude[R]} por bisseção geométrica entre uma amplitude que
+relamina e outra
+que transita:
+\begin{wl}
+  direction = Normalize[{0, 1, 1/20, 0}];
+  finalNorm[r_, eps_] := Module[{x, y, z, w, sol, escaped = False, ic, endTime},
+    ic = eps direction;
+    (* integra o sistema nao-linear completo *)
+    sol = First @ NDSolve[{
+        x'[t] == -x[t]/r + y[t] (1 - w[t]) - z[t]^2,
+        y'[t] == -y[t]/r + z[t]^2,
+        z'[t] == -z[t]/r + z[t] (x[t] - y[t]),
+        w'[t] == -w[t]/r + x[t] y[t],
+        x[0] == ic[[1]], y[0] == ic[[2]], z[0] == ic[[3]], w[0] == ic[[4]],
+        WhenEvent[x[t]^2 + y[t]^2 + z[t]^2 + w[t]^2 > 10.^6,
+      escaped = True; "StopIntegration"]},
+    {x, y, z, w}, {t, 0, 40 r}, MaxSteps -> 10^6];
+    endTime = (x /. sol)["Domain"][[1, 2]];
+  If[escaped, 10.^6, Norm[Through[{x, y, z, w}[endTime]] /. sol]]];
+  transitions[r_, eps_] := finalNorm[r, eps] > 0.1;
+  criticalAmplitude[r_] := Module[{grid, pos, lo, hi, mid},
+    grid = 10.^Range[-5, 0, 1/4];
+    pos = SelectFirst[Range[Length[grid]], transitions[r, grid[[#]]] &, Length[grid]];
+    {lo, hi} = {grid[[Max[pos - 1, 1]]], grid[[pos]]};
+    (* refina o limiar por bissecao geometrica *)
+    Do[mid = Sqrt[lo hi]; If[transitions[r, mid], hi = mid, lo = mid], {28}];
+  Sqrt[lo hi]];
+\end{wl}
+A Figura~\ref{fig:limiar} apresenta $\varepsilon_c$ em função de $R$ em escala log-log.
+Os pontos obtidos
+das simulações alinham-se sobre uma reta, e o ajuste, de novo feito com \wlinline{FindFit} sobre os
+logaritmos na forma $\log\varepsilon_c = \log a - b\,\log R$, fornece
+\begin{equation}\label{eq:limiar}
+  \eqLimiar, \qquad a \approx \coefA, \quad b \approx \expoenteB .
+\end{equation}
+O expoente $b\approx 2$ de \eqref{eq:limiar} tem interpretação direta: como o ganho de
+energia escala com $R^{2}$, uma
+perturbação de amplitude $\varepsilon$ é amplificada por um fator proporcional a $R$, e o
+limiar para
+ativar a realimentação não-linear cai na mesma proporção em que a amplificação cresce.
+Quanto maior $R$,
+menor a perturbação necessária para desencadear a transição.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/limiar.tex}
+  \caption{Amplitude crítica de transição $\varepsilon_c$ em função de $R$ (escala
+    log-log). Os pontos são
+    as simulações não-lineares e a reta é o ajuste $\varepsilon_c = a\,R^{-b}$, com
+    $b\approx\expoenteB$.
+    O limiar decai como $R^{-2}$: o crescimento transiente, mais forte em $R$ grande,
+  facilita a transição.}
+  \label{fig:limiar}
+\end{figure}
+
+O caráter \emph{subcrítico} da transição fica explícito quando se fixa $R$ e se varre a
+amplitude inicial
+$\varepsilon$, registrando a norma do estado para o qual a trajetória converge em tempo
+longo. Cada ponto
+vem de uma integração da função \wlinline{finalNorm[R,eps]}, que resolve o sistema não-linear com
+\wlinline{NDSolve} a partir de $\mathbf{u}(0)=\varepsilon\,\hat{\mathbf{d}}$ e devolve
+$\|\mathbf{u}\|$ no
+fim do horizonte. A Figura~\ref{fig:bifurcacao} mostra o resultado em $R=\rBif$: abaixo
+de $\varepsilon_c$
+a solução relaminariza (norma cai a zero, dentro da bacia do equilíbrio trivial) e acima
+dela salta para
+um estado não-trivial de norma $\mathcal{O}(1)$. A ausência de qualquer ramo intermediário estável,
+isto é, a descontinuidade do estado final em $\varepsilon_c$, é precisamente a assinatura
+geométrica da
+bifurcação subcrítica com histerese: o ponto fixo instável que separa as duas bacias atua como
+\emph{edge state}, e $\varepsilon_c$ mede a distância do equilíbrio trivial até ele.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/bifurcacao.tex}
+  \caption{Diagrama de bifurcação subcrítica em $R=\rBif$: norma do estado final das simulações
+    não-lineares em função da amplitude inicial $\varepsilon$ (eixo em escala logarítmica). O salto
+    descontínuo em $\varepsilon_c$ (linha vertical) separa a relaminarização (norma nula)
+    da transição ao
+  estado não-trivial; não há ramo intermediário estável.}
+  \label{fig:bifurcacao}
+\end{figure}
+
+\section{Discussão}
+
+Os três resultados compõem um quadro coerente. A análise modal
+(Figura~\ref{fig:espectro}) garante que o
+estado trivial é assintoticamente estável para todo $R$, com autovalor $-1/R$. A análise não-modal
+(Figura~\ref{fig:crescimento}) mostra que, apesar dessa estabilidade, a não-normalidade do operador
+produz crescimento transiente cujo ganho máximo escala com $R^{2}$. As simulações não-lineares
+(Figura~\ref{fig:limiar}) fecham o argumento: a amplificação transiente serve de gatilho para uma
+transição subcrítica, e a amplitude necessária decai como $R^{-2}$.
+
+O elo que une essas três observações é a não-normalidade, e o pseudoespectro da
+Figura~\ref{fig:pseudo}
+a torna visível de uma só vez. Todos os autovalores estão em $z=-1/R$, isto é, em
+$-0{,}02$ para $R=50$,
+seguramente no semiplano estável; ainda assim os contornos
+$\sigma_{\min}(z\mathsf{I}-\mathsf{A})=\epsilon$
+protraem para a direita e cruzam $\mathrm{Re}\,z=0$, alcançando o semiplano direito. Essa
+protrusão é o
+conteúdo do critério de Kreiss: a maior abscissa atingida pelo $\epsilon$-pseudoespectro,
+$\sup\{\mathrm{Re}\,z:z\in\Lambda_\epsilon(\mathsf{A})\}$, controla por baixo o
+crescimento transiente do
+propagador, de modo que um pseudoespectro que invade o semiplano direito força a energia
+a crescer antes
+de decair, mesmo com o espectro inteiramente à esquerda \cite{trefetheneembree2005}. É
+essa a razão de a
+descrição modal ser insuficiente, a estabilidade sem autovalores discutida por Trefethen
+e colaboradores
+no contexto da estabilidade hidrodinâmica \cite{trefethen1993}: o decaimento exponencial assintótico
+ditado por $-1/R$ convive com uma fase transiente de amplificação que o resolvente revela. A origem
+geométrica é o bloco de Jordan do canto superior, cuja deficiência de autovetores afasta
+o pseudoespectro
+do espectro tanto mais quanto maior $R$. Desse mesmo defeito herdam os dois expoentes
+obtidos: o ganho \eqref{eq:gmax} e o limiar \eqref{eq:limiar} da transição subcrítica são
+duas leituras da
+mesma não-normalidade que o pseudoespectro exibe \cite{baggett1997,schmid2001}.
+
+Conclui-se que, em sistemas não-normais, o espectro de autovalores é uma descrição
+incompleta. Ele responde
+corretamente se uma perturbação infinitesimal decai em tempo infinito, mas não informa o
+quanto ela pode
+crescer no transiente, nem qual amplitude finita basta para escapar da bacia do
+equilíbrio. Essa distinção é
+o cerne da transição subcrítica em escoamentos cisalhantes como Couette e Poiseuille,
+linearmente estáveis
+ou estáveis em larga faixa de número de Reynolds, mas que transicionam para a turbulência
+a amplitudes de
+perturbação que decrescem com o número de Reynolds \cite{schmid2001,baggett1997}. O
+sistema de quatro
+equações exibe esse mecanismo num espaço de baixa dimensão.
+
+\section*{Disponibilidade do código}
+Todo o código em Wolfram Language que gera os resultados e as figuras deste relatório está
+disponível em \url{https://github.com/gpbraun/tce11125}, na pasta \texttt{hw2-modal-vs-naomodal}.
+
+\printbibliography
+\end{document}

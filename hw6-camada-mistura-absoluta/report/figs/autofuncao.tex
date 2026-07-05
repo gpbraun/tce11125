@@ -1,0 +1,9 @@
+% Autofuncao |v(y)| do modo mais instavel (R=1, alpha_max): localizada na camada de cisalhamento.
+\begin{tikzpicture}
+  \begin{axis}[tceaxis,
+      xlabel={$y$}, ylabel={$|\hat v(y)|$ (normalizada)},
+    xmin=-6, xmax=6, ymin=0, ymax=1.05]
+    \addplot[curva] table[x=y,y=v] {../results/autofuncao.dat};
+    \node[anchor=south, font=\scriptsize, CorRef] at (axis cs:0,0.05) {camada de cisalhamento};
+  \end{axis}
+\end{tikzpicture}

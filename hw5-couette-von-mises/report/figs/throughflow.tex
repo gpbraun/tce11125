@@ -1,0 +1,18 @@
+% Couette com atravessamento de parede: numero de Reynolds critico R_c em funcao do
+% numero de Reynolds
+% de atravessamento R_T = v_w Re (expoente da base exponencial). Ao contrario do Couette
+% puro, estavel
+% para todo Re, o atravessamento gera um R_c finito (da ordem de 10^5), com minimo perto de R_T=5. A
+% linha e o benchmark de Shankar & Shivakumara (2021); os circulos sao a presente reproducao por
+% colocacao de Chebyshev. A reproducao independente valida o solver de Orr-Sommerfeld.
+\begin{tikzpicture}
+  \begin{axis}[tceaxis, width=10.5cm, xlabel={$R_T$ (Reynolds de atravessamento)},
+      ylabel={$R_c\;(\times 10^{5})$}, xmin=2.5, xmax=21.5, ymin=1.2, ymax=5.9,
+    title={desestabiliza\c{c}\~ao por atravessamento}]
+    \addplot[curva, mark=*, mark size=1.6pt] table[x=RT, y expr=\thisrow{RcRef}/100000]
+    {../results/throughflow_rc.dat};
+    \addplot[only marks, mark=o, mark size=3pt, CorEstavel, line width=1pt]
+    table[x=RT, y expr=\thisrow{Rc}/100000] {../results/throughflow_rc.dat};
+    \legend{Shankar \& Shivakumara 2021, presente}
+  \end{axis}
+\end{tikzpicture}

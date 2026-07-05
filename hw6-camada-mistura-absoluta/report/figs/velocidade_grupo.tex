@@ -1,0 +1,15 @@
+% Velocidade de grupo d omega/d alpha ao longo de alpha real (R=1): Re ~ 1 (adveccao media).
+\begin{tikzpicture}
+  \begin{axis}[tceaxis,
+      xlabel={$\alpha$}, ylabel={$\partial\omega/\partial\alpha$},
+    xmin=0.22, xmax=0.73, ymin=-0.45, ymax=1.15]
+    \draw[refline] (axis cs:0.22,0) -- (axis cs:0.73,0);
+    \draw[refline] (axis cs:0.22,1) -- (axis cs:0.73,1);
+    \addplot[estavel, mark=*, mark size=1.4pt]   table[x=alpha,y=vgr]
+    {../results/velocidade_grupo.dat};
+    \addplot[instavel, mark=square*, mark size=1.4pt] table[x=alpha,y=vgi]
+    {../results/velocidade_grupo.dat};
+    \legend{$\mathrm{Re}$,$\mathrm{Im}$}
+    \node[anchor=south west, font=\scriptsize, CorRef] at (axis cs:0.23,1.02) {adveccao media $=1$};
+  \end{axis}
+\end{tikzpicture}

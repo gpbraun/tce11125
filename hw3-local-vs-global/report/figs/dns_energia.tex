@@ -1,0 +1,11 @@
+% DNS global: energia da perturbacao E(t)/E(0) (escala log) abaixo e acima do onset global.
+\begin{tikzpicture}
+  \begin{semilogyaxis}[tceaxis, width=10.2cm,
+      xlabel={$t$}, ylabel={$E(t)/E(0)$},
+    xmin=0, xmax=\tfDNS, ymin=1e-4, ymax=1e8]
+    \draw[refline] (axis cs:0,1) -- (axis cs:\tfDNS,1);
+    \addplot[estavel]  table[x=t,y=estavel]  {../results/energia.dat};
+    \addplot[instavel] table[x=t,y=instavel] {../results/energia.dat};
+    \legend{$R<R_c$ (convectivo: varrido),$R>R_c$ (global)}
+  \end{semilogyaxis}
+\end{tikzpicture}

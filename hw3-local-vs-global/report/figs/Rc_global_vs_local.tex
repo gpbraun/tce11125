@@ -1,0 +1,13 @@
+% Convergencia global -> local: R_c global vs A; -> Re/4 quando A->0 (e L->inf).
+\begin{tikzpicture}
+  \begin{axis}[tceaxis,
+      xlabel={$A$ (com $L$ crescente)}, ylabel={$R_c$ global},
+    xmin=0, xmax=0.33, ymin=0.5, ymax=2.6]
+    \draw[refline] (axis cs:0,\RcLocal) -- (axis cs:0.33,\RcLocal);
+    \addplot[instavel, mark=*, mark size=2pt] table[x=A,y=Rc] {../results/convergencia.dat};
+    \addplot[ptestavel] coordinates {(0,\RcLocal)};
+    \legend{DNS global,limite local $\Rey/4$}
+    \node[anchor=south west, font=\scriptsize, CorRef] at (axis cs:0.01,\RcLocal+0.08)
+    {$R_c^{\,\mathrm{local}}=\Rey/4=\RcLocal$ (absoluto)};
+  \end{axis}
+\end{tikzpicture}

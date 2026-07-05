@@ -1,0 +1,24 @@
+% Ponto de sela vs razao de velocidades R: crescimento absoluto Im[omega0] (esq., cruza 0 em R_a)
+% e frequencia/numero de onda absolutos Re[omega0], Re[alpha0] (dir.); estilo Fig. 2 de
+% Alves (2019).
+\begin{tikzpicture}
+  \begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.8cm}, tcepanel]
+    % --- crescimento absoluto Im[omega0](R): cruza 0 em R=R_a ---
+    \nextgroupplot[xlabel={$R$}, ylabel={$\mathrm{Im}\,\omega_0$},
+    xmin=1.23, xmax=2.05, ymin=-0.05, ymax=0.24, title={crescimento absoluto}]
+    \draw[refline] (axis cs:1.23,0) -- (axis cs:2.05,0);
+    \addplot[curva, mark=*, mark size=1.4pt] table[x=R,y=om0i] {../results/saddle.dat};
+    \addplot[ptinstavel] coordinates {(\raNum,0)};
+    \node[anchor=south, font=\scriptsize, CorRef] at (axis cs:\raNum,0.045)
+    {$R_a=\RaCrit$};
+    \node[anchor=north east, font=\scriptsize, CorRef] at (axis cs:2.0,0.04) {absoluta};
+    \node[anchor=north west, font=\scriptsize, CorRef] at (axis cs:1.25,-0.032) {convectiva};
+    % --- frequencia e numero de onda do ponto de sela ---
+    \nextgroupplot[xlabel={$R$}, ylabel={sela}, xmin=1.23, xmax=2.05, ymin=0.2, ymax=0.55,
+    title={frequencia e numero de onda}, legend style={at={(0.03,0.97)}, anchor=north west}]
+    \addplot[estavel, mark=*, mark size=1.3pt]            table[x=R,y=om0r] {../results/saddle.dat};
+    \addplot[curva, paletaC, mark=square*, mark size=1.3pt] table[x=R,y=a0r]
+    {../results/saddle.dat};
+    \legend{$\mathrm{Re}\,\omega_0$,$\mathrm{Re}\,\alpha_0$}
+  \end{groupplot}
+\end{tikzpicture}

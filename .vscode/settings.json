@@ -1,0 +1,11 @@
+{
+  // CONFIGURAÕES DAS LINGUAGENS
+  "[wolfram]": {
+    "editor.rulers": [100],
+    "editor.tabSize": 2,
+    "editor.bracketPairColorization.enabled": false
+  },
+  // EXTENSÃO: LATEX WORKSHOP
+  "latex-workshop.latex.autoBuild.run": "never",
+  "latex-workshop.formatting.latex": "tex-fmt"
+}

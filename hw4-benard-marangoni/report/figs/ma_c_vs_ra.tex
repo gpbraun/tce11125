@@ -1,0 +1,16 @@
+% Numero de Marangoni critico Ma_c(Ra) e numero de onda critico k_c(Ra).
+\begin{tikzpicture}
+  \begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.8cm}, tcepanel]
+    % --- Ma_c(Ra): decresce com o empuxo ---
+    \nextgroupplot[xlabel={$\Ra$}, ylabel={$\Ma_c$},
+    xmin=-20, xmax=620, ymin=0, ymax=90, title={efeito do empuxo}]
+    \addplot[estavel, mark=*, mark size=1.6pt] table[x=Ra,y=Mac] {../results/ma_c_vs_ra.dat};
+    \addplot[ptestavel] coordinates {(0,\MaC0)};
+    \node[anchor=north east, font=\scriptsize, CorRef] at (axis cs:600,85) {Pearson: $\Ma_c=\MaC0$};
+    % --- k_c(Ra): cresce com Ra ---
+    \nextgroupplot[xlabel={$\Ra$}, ylabel={$k_c$},
+    xmin=-20, xmax=620, ymin=1.98, ymax=2.08, title={numero de onda critico}]
+    \addplot[curva, paletaC, mark=square*, mark size=1.6pt] table[x=Ra,y=kc]
+    {../results/ma_c_vs_ra.dat};
+  \end{groupplot}
+\end{tikzpicture}

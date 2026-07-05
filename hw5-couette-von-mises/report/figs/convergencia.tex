@@ -1,0 +1,30 @@
+% Acima: ordem de acuracia da 1a derivada -- Chebyshev espectral x FD2 (~N^-2) x FD4 (~N^-4).
+% Abaixo: convergencia espectral do autovalor critico Re_c(N) -> erro vs N=120 (cai
+% poucas dezenas de modos).
+\begin{tikzpicture}
+  \begin{groupplot}[group style={group size=1 by 2, vertical sep=2.2cm}, tcevstack,
+    xmode=log, ymode=log]
+    % --- ordem de acuracia da derivada ---
+    \nextgroupplot[xlabel={$N$}, ylabel={erro maximo da derivada},
+      xmin=7, xmax=110, ymin=1e-14, ymax=1, title={ordem de acuracia},
+    legend style={at={(0.03,0.05)}, anchor=south west}]
+    \addplot[curva, paletaC, mark=square*, mark size=1.6pt] table[x=N,y=fd2]
+    {../results/convergencia.dat};
+    \addplot[curva, paletaD, mark=triangle*, mark size=1.8pt] table[x=N,y=fd4]
+    {../results/convergencia.dat};
+    \addplot[estavel, mark=*, mark size=1.6pt] table[x=N,y=cheb] {../results/convergencia.dat};
+    \legend{FD 2a ordem,FD 4a ordem,Chebyshev}
+    \node[anchor=south west, font=\scriptsize, paletaC] at (axis cs:30,3e-2)  {$\sim
+    N^{\ordemFDdois}$};
+    \node[anchor=north east, font=\scriptsize, paletaD] at (axis cs:80,8e-6)  {$\sim
+    N^{\ordemFDquatro}$};
+    \node[anchor=south, font=\scriptsize, CorRef] at (axis cs:55,1e-11) {espectral};
+    % --- convergencia espectral do autovalor critico ---
+    \nextgroupplot[xlabel={$N$}, ylabel={$|\mathrm{Re}_c(N)-\mathrm{Re}_c(120)|$},
+      xmin=20, xmax=130, ymin=5e-2, ymax=2e3, title={convergencia de $\mathrm{Re}_c$},
+    xtick={24,40,60,100}, xticklabels={24,40,60,100}, log ticks with fixed point]
+    \addplot[estavel, mark=*, mark size=1.6pt] table[x=N,y=erro] {../results/convergencia_rec.dat};
+    \node[anchor=north, font=\scriptsize, CorRef] at (axis cs:42,5e2) {sub-resolvido};
+    \node[anchor=south, font=\scriptsize, CorRef] at (axis cs:78,1) {convergido};
+  \end{groupplot}
+\end{tikzpicture}

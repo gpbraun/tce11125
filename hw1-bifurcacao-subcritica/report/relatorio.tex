@@ -1,0 +1,319 @@
+\documentclass{tcerelatorio}
+\addbibresource{../../reports/referencias.bib}
+
+\input{../results/hw1-macros.tex}
+
+\title{Bifurcação subcrítica e o estado de borda}
+\author{Gabriel Braun}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Formulação do problema}
+
+\begin{problema}\label{prob:edo}
+  Considere a equação diferencial ordinária não-linear
+  \begin{equation}\label{eq:edo}
+    \dot{x} = \alpha x + 2x^{3} - x^{5}, \qquad x(0) = x_s + \varepsilon,
+  \end{equation}
+  em que $-\infty < \alpha < +\infty$ é o parâmetro de controle, $x_s$ é um estado estacionário e
+  $\varepsilon$ é a amplitude da perturbação inicial. A equação~\eqref{eq:edo} modela uma bifurcação
+  subcrítica com ciclo de histerese \cite{enns2011}: contém um ponto fixo instável
+  separando dois pontos
+  fixos estáveis e, numa transição subcrítica à turbulência, esse ponto instável é
+  conhecido como estado
+  de borda (\emph{edge state}) \cite{skufca2006}. Pede-se:
+  \begin{enumerate}
+    \item encontrar os pontos fixos (estados estacionários), incluindo sua dependência em
+      $\alpha$, e
+      traçar o diagrama de bifurcação;
+    \item encontrar a relação de dispersão e determinar a estabilidade linear e modal de
+      cada ponto fixo
+      em função de $\alpha$;
+    \item simular a equação não-linear sob diferentes condições paramétricas de $\alpha$, $x_s$ e
+      $\varepsilon$ para confirmar o comportamento implicado pelo diagrama de bifurcação.
+  \end{enumerate}
+\end{problema}
+
+O equilíbrio instável da equação~\eqref{eq:edo} é o análogo de baixa dimensão da
+fronteira que separa
+o escoamento laminar do turbulento em transições subcríticas \cite{skufca2006}. As seções seguintes
+localizam os equilíbrios, determinam sua estabilidade e confirmam o quadro por simulação não-linear.
+
+\section{Equilíbrios e diagrama de bifurcação}
+
+Um equilíbrio é um valor $x_s$ que não varia no tempo, isto é, $f(x_s;\alpha)=0$. A fatoração
+\begin{equation}\label{eq:fatoracao}
+  x\bigl(\alpha + 2x^{2} - x^{4}\bigr)=0
+\end{equation}
+fornece o equilíbrio trivial $x_s=0$ e os ramos não-triviais. Anulando o fator quadrático
+em $x^2$ na
+equação~\eqref{eq:fatoracao}, obtêm-se
+\begin{equation}\label{eq:ramos}
+  x_s^2 = 1 \pm \sqrt{1+\alpha}.
+\end{equation}
+O ramo externo $x_s^2=1+\sqrt{1+\alpha}$ da equação~\eqref{eq:ramos} é real para
+$\alpha\ge-1$; o ramo
+interno $x_s^2=1-\sqrt{1+\alpha}$ é real apenas para $-1\le\alpha\le0$.
+
+Os equilíbrios saem diretamente de \wlinline{Solve[f == 0, x]}, que resolve simbolicamente a equação
+$f(x_s;\alpha)=0$ para $x_s$ em função de $\alpha$. Para chegar a essa mesma condição
+pelo caminho do
+estado-base, substitui-se a perturbação $x\to x_s+\varepsilon\,x_d(t)$ e isola-se a ordem zero em
+$\varepsilon$. Na implementação, essa separação de ordens é feita pela função \wlinline{BaseOrder},
+definida como abaixo, que aplica \wlinline{Coefficient[#, eps, 0]&} a cada equação do resíduo:
+\begin{wl}
+  BaseOrder[eqs_, eps_] := Coefficient[#, eps, 0] & /@ Flatten[{eqs}];
+\end{wl}
+O equilíbrio é então obtido aplicando-a ao resíduo perturbado e resolvendo por \wlinline{Solve},
+resultando na lista $\{0,\pm\sqrt{1\pm\sqrt{1+\alpha}}\}$:
+\begin{wl}
+  b1     = {f[x[t]] - x'[t]};
+  (* ordem zero em eps e resolve os equilibrios *)
+  eqBase = BaseOrder[b1 /. x -> Function[tt, xs + eps xd[tt]], eps];
+  fixos  = xs /. Solve[First[eqBase] == 0, xs];
+\end{wl}
+
+Os pontos em que dois equilíbrios coincidem satisfazem simultaneamente $f=0$ e $\partial
+f/\partial x=0$,
+condição em que a taxa de crescimento linear se anula. A função
+\wlinline{StationaryBifurcations[f, \{x, p\}]},
+definida como abaixo, resolve esse sistema com \wlinline{Solve}, avaliando
+\wlinline{D[f, x]} para impor a segunda igualdade, e classifica cada raiz como forquilha
+(quando $x=0$, por simetria ímpar) ou sela-nó (quando $x\ne0$):
+\begin{wl}
+  StationaryBifurcations[f_, {x_, p_}] := Module[{solutions, classify},
+    (* raizes de f=0 e f'=0: pontos de bifurcacao *)
+    solutions = Solve[{f == 0, D[f, x] == 0}, {x, p}, Reals];
+    (* forquilha se x=0 (simetria impar), senao sela-no *)
+    classify[s_] := Module[{xv = x /. s, pv = p /. s},
+    <|"tipo" -> If[PossibleZeroQ[xv], "forquilha", "sela-no"], "p" -> pv, "x" -> xv|>];
+  classify /@ solutions];
+\end{wl}
+Aplicada à equação de governo, \wlinline{StationaryBifurcations[f[x], \{x, a\}]} devolve
+uma lista de
+associações $\langle\text{tipo},p,x\rangle$. A resolução desse sistema identifica duas
+bifurcações: uma sela-nó em $\alpha=-1$, na qual os ramos
+não-triviais surgem aos pares em $x=\pm1$, e uma forquilha subcrítica em $\alpha=0$, na qual o ramo
+interno colide com o trivial. No intervalo $-1<\alpha<0$ há
+biestabilidade, isto é, dois equilíbrios estáveis separados por um instável. O diagrama
+de bifurcação
+resultante é a Figura~\ref{fig:bif}.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/bifurcacao.tex}
+  \caption{Diagrama de bifurcação $x_s(\alpha)$. As curvas sólidas (pretas) representam equilíbrios
+    estáveis e as tracejadas (vermelhas) representam equilíbrios instáveis, sendo o ramo
+    interno o estado
+    de borda. Os pontos assinalam a sela-nó em $\alpha=-1$ e a forquilha subcrítica em
+    $\alpha=0$. A faixa
+    sombreada delimita a região biestável. As letras S e U indicam, respectivamente,
+  estável e instável.}
+  \label{fig:bif}
+\end{figure}
+
+\section{Estabilidade linear e relação de dispersão}
+
+Para decidir a estabilidade de um equilíbrio $x_s$, examina-se a evolução de uma perturbação pequena
+$x_d(t)$. Retendo apenas os termos de primeira ordem em $\varepsilon$, obtém-se a equação
+linearizada
+\begin{equation}\label{eq:sigma}
+  \dot{x}_d = \sigma(x_s)\,x_d,
+  \qquad
+  \sigma(x_s) = f'(x_s) = \alpha + 6x_s^2 - 5x_s^4,
+\end{equation}
+cuja solução é $x_d\propto e^{\sigma t}$. A perturbação decai quando $\sigma<0$,
+indicando equilíbrio
+estável, e cresce quando $\sigma>0$, indicando instabilidade. A taxa de crescimento
+$\sigma(x_s)$ da equação~\eqref{eq:sigma} vem de \wlinline{D[f, x]} avaliada em cada ramo, e é
+codificada na função \wlinline{growthRate}, escrita diretamente como a forma fechada da derivada:
+\begin{wl}
+  growthRate[xsv_, av_] := av + 6 xsv^2 - 5 xsv^4;
+\end{wl}
+da qual se obtêm as curvas $\sigma(\alpha)$ de cada ramo. Impondo um modo da forma
+$x_d\sim e^{-\mathrm{i}\omega t}$ na equação~\eqref{eq:sigma}, chega-se à relação de dispersão
+\begin{equation}\label{eq:dispersao}
+  \omega = \mathrm{i}\,\sigma(x_s).
+\end{equation}
+A relação de dispersão~\eqref{eq:dispersao} mostra que, sendo $\sigma$ real, $\omega$ é puramente
+imaginário, de modo que o modo não oscila e a estabilidade fica determinada
+exclusivamente pelo sinal
+de $\sigma$. Na
+implementação, a ordem um em $\varepsilon$ é isolada pela função \wlinline{LinearOrder},
+definida como
+abaixo, que aplica \wlinline{Collect[Coefficient[#, eps, 1]&, xd[t]]}:
+\begin{wl}
+  LinearOrder[eqs_, eps_, dist_] :=
+  Collect[Coefficient[#, eps, 1] & /@ Flatten[{eqs}], dist, Simplify];
+\end{wl}
+Em seguida substitui-se o modo normal e cancela-se a exponencial antes de resolver em $\omega$ por
+\wlinline{Solve}:
+\begin{wl}
+  eqLin = LinearOrder[b1Pert, eps, xd[t]];
+  (* substitui o modo normal e cancela a exponencial *)
+  eqMod = eqLin /. xd -> Function[tt, xn Exp[-I w tt]];
+  disp  = Solve[First[Simplify[eqMod/(xn Exp[-I w t])]] == 0, w];
+\end{wl}
+
+Os dois ramos não-triviais correspondem às
+funções \wlinline{outerBranch} e \wlinline{innerBranch}, que codificam as formas fechadas dos
+equilíbrios:
+\begin{wl}
+  outerBranch[av_] := Sqrt[1 + Sqrt[1 + av]];
+  innerBranch[av_] := Sqrt[1 - Sqrt[1 + av]];
+\end{wl}
+Avaliadas em cada ramo, \wlinline{growthRate[outerBranch[a], a]} e
+\wlinline{growthRate[innerBranch[a], a]}
+fornecem as curvas $\sigma(\alpha)$ da Figura~\ref{fig:disp}, que
+mostra que o ramo externo tem $\sigma<0$ em todo o seu domínio, o trivial é estável para
+$\alpha<0$ e
+instável para $\alpha>0$, e o ramo interno tem $\sigma>0$ em toda a faixa $-1<\alpha<0$.
+Para cada valor de $\alpha$, as
+raízes reais de $f$ são obtidas numericamente por \wlinline{NSolve} e classificadas como estáveis ou
+instáveis pelo sinal de \wlinline{growthRate}.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/dispersao.tex}
+  \caption{Taxa de crescimento $\sigma=f'(x_s)$ de cada ramo em função de $\alpha$. O ramo trivial
+    cruza $\sigma=0$ na forquilha em $\alpha=0$, o ramo externo permanece estável e o
+    ramo interno tem
+  $\sigma>0$, anulando-se em $\alpha=-1$ e em $\alpha=0$.}
+  \label{fig:disp}
+\end{figure}
+
+A mesma dinâmica admite uma leitura por paisagem de energia. A equação de governo é um sistema
+gradiente, isto é, pode ser escrita na forma $\dot{x}=-V'(x)$ com o potencial
+\[
+  V(x) = -\!\left(\frac{\alpha x^{2}}{2} + \frac{x^{4}}{2} - \frac{x^{6}}{6}\right),
+\]
+cuja derivada reproduz $-V'(x)=\alpha x + 2x^{3} - x^{5}=f(x;\alpha)$. Em um sistema
+gradiente $V$ não
+pode crescer ao longo de uma trajetória, pois $\dot{V}=V'(x)\,\dot{x}=-[V'(x)]^{2}\le0$,
+de forma que a
+evolução temporal segue sempre na direção de menor $V$ \cite{strogatz2015}. Os
+equilíbrios são os pontos
+em que $V'(x)=0$: os estáveis ($f'<0$, ou seja $V''>0$) correspondem a mínimos de $V$, e
+os instáveis
+($f'>0$, isto é $V''<0$) correspondem a máximos. A Figura~\ref{fig:potencial} mostra esse
+potencial para
+quatro valores de $\alpha$.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/potencial.tex}
+  \caption{Paisagem de energia $V(x)$ do sistema gradiente $\dot{x}=-V'(x)$, para quatro valores de
+    $\alpha$. Os mínimos de $V$ são equilíbrios estáveis e os máximos são equilíbrios
+    instáveis. Para
+    $\alpha=-1{,}3$ existe um único poço, em $x=0$ (o estado de repouso). Na faixa biestável (curva
+    $\alpha=-0{,}5$) coexistem três poços, o poço central em $x=0$ e os dois poços
+    externos, separados por
+    uma barreira em cada lado: o topo dessa barreira é o equilíbrio interno, ou estado de borda. Em
+    $\alpha=0$ o poço central se aplaina e, para $\alpha=0{,}3$, $x=0$ já é um máximo
+    local, indicando que
+  o repouso perdeu a estabilidade.}
+  \label{fig:potencial}
+\end{figure}
+
+\section{Comportamento linear e não-linear}
+
+A análise linear determina corretamente a estabilidade qualitativa de cada equilíbrio. Por ser
+independente da amplitude, porém, ela não estabelece o tamanho máximo de uma perturbação antes que o
+sistema migre para outro estado. Essa limitação distingue o cenário subcrítico do supercrítico. A
+Figura~\ref{fig:sim} compara, em quatro situações, a solução não-linear exata (linhas
+  cheias, obtidas
+por integração numérica) e a previsão linear $x_s+\varepsilon\,e^{\sigma t}$ (linhas tracejadas).
+
+Cada trajetória não-linear é integrada por \wlinline{NDSolveValue}, encapsulada na função auxiliar
+\wlinline{trajectory}, definida como abaixo, que resolve $\dot{x}=f(x;\alpha)$ com a
+condição inicial
+$x(0)=x_s+\varepsilon$ até o instante final $t_f$:
+\begin{wl}
+  (* integra a EDO completa a partir de x(0)=xs+e *)
+  trajectory[av_, xsv_, e_, tf_] :=
+  NDSolveValue[{x'[t] == quinticRHS[x[t], av], x[0] == xsv + e}, x, {t, 0, tf}];
+\end{wl}
+A previsão linear correspondente tem a forma fechada $x_s+\varepsilon\,e^{\sigma t}$. Os
+quatro casos
+são:
+
+\begin{itemize}[nosep]
+  \item $\alpha=-1.5$: existe apenas o equilíbrio trivial, e toda trajetória decai para
+    zero, com boa
+    concordância entre as soluções linear e não-linear.
+  \item $\alpha=-0.25$, biestável: partindo de $x_s=0$, perturbações abaixo do estado de borda
+    $x_e=\sqrt{1-\sqrt{1+\alpha}}\approx0.37$ retornam a zero, enquanto perturbações acima dele
+    evoluem para o ramo externo. O estado de borda é, portanto, a separatriz. A previsão linear, que
+    sempre decai por ter $\sigma=\alpha<0$ em $x_s=0$, falha qualitativamente para as perturbações
+    grandes.
+  \item $\alpha=-0.25$, com $x_s$ no ramo externo: o sistema retorna ao próprio ramo, que
+    é estável, e a
+    previsão linear concorda com a solução não-linear.
+  \item $\alpha=0.25$: o equilíbrio trivial é instável e qualquer perturbação cresce. A
+    previsão linear
+    cresce indefinidamente, ao passo que a não-linearidade satura o crescimento no ramo externo.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \input{figs/simulacoes.tex}
+  \caption{Solução não-linear (linhas cheias, coloridas por condição inicial) e aproximação linear
+    (linhas cinza tracejadas). As linhas de referência assinalam o estado de borda e o
+    ramo externo. A
+    coincidência ou a separação entre as duas soluções delimita a região de validade da
+  hipótese linear.}
+  \label{fig:sim}
+\end{figure}
+
+\section{Discussão}
+
+O comportamento do sistema resume-se assim. Para $\alpha<-1$, sobrevive apenas o
+equilíbrio trivial. Em $\alpha=-1$, uma sela-nó cria um par de ramos não-triviais, sendo o externo
+estável e o interno instável. No intervalo $-1<\alpha<0$ há biestabilidade, e o ramo
+interno, o estado
+de borda, é a fronteira entre as trajetórias que retornam ao repouso e as que evoluem para o ramo
+externo. Em $\alpha=0$, uma forquilha subcrítica desestabiliza o equilíbrio trivial.
+
+A leitura por paisagem de energia torna esse quadro mais concreto. Como a equação é um
+sistema gradiente
+$\dot{x}=-V'(x)$, cada equilíbrio estável corresponde a um poço de $V$ e o estado de
+borda corresponde ao
+topo da barreira que separa dois poços vizinhos (Figura~\ref{fig:potencial}). Na faixa biestável
+$-1<\alpha<0$, o poço central em $x=0$ representa o estado de repouso e os poços externos
+representam os
+estados ativos; a barreira entre eles é o equilíbrio interno. Uma perturbação só leva o
+sistema de um
+poço a outro se for suficiente para ultrapassar essa barreira, de modo que a sua altura, ou
+equivalentemente a posição do estado de borda, fixa o limiar. A biestabilidade e a
+histerese próprias da
+bifurcação subcrítica aparecem, nessa descrição, como a coexistência de poços: ao se
+varrer $\alpha$, os
+poços externos surgem em $\alpha=-1$ (a sela-nó) enquanto o poço central só desaparece em
+$\alpha=0$ (a
+forquilha), quando $x=0$ deixa de ser mínimo e passa a ser máximo de $V$, isto é, deixa
+de ser estável.
+
+A conclusão central é que a análise linear responde se um equilíbrio resiste a perturbações
+infinitesimais, mas não estabelece o tamanho máximo admissível da perturbação. Essa
+segunda informação é
+dada pelo tamanho do estado de borda, $\varepsilon_c = x_e = \bifInternoTeX$, uma quantidade
+intrinsecamente não-linear, igual à largura do poço central até a barreira. Por essa
+razão, em sistemas
+com transição subcrítica, o conhecimento apenas dos autovalores lineares é insuficiente: o estado de
+borda governa a transição, sendo a fronteira entre as bacias de atração de dois estados
+coexistentes. Em escoamentos cisalhantes, em que o estado laminar permanece linearmente
+estável mas pode
+transicionar para a turbulência sob perturbações de amplitude finita, o objeto análogo
+separa as bacias
+do escoamento laminar e do turbulento e controla o limiar da transição subcrítica
+\cite{skufca2006,schmiegel2000,strogatz2015}.
+
+\section*{Disponibilidade do código}
+Todo o código em Wolfram Language que gera os resultados e as figuras deste relatório está
+disponível em \url{https://github.com/gpbraun/tce11125}, na pasta
+\texttt{hw1-bifurcacao-subcritica}.
+
+\printbibliography
+\end{document}

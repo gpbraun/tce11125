@@ -1,0 +1,30 @@
+% Diagrama de bifurcacao — curvas analiticas (macros de results/hw1-macros.tex).
+\begin{tikzpicture}
+  \begin{axis}[tceaxis,
+      xlabel={$\alpha$}, ylabel={$x_s$},
+      xmin=-1.5, xmax=0.6, ymin=-1.7, ymax=1.7,
+    domain=-1:0.6, samples=200]
+    % regiao biestavel sombreada: alpha em [\bifSelaAlpha, \bifForqAlpha]
+    \addplot[draw=none, fill=CorDestaque] coordinates
+    {(\bifSelaAlpha,-1.7) (\bifForqAlpha,-1.7) (\bifForqAlpha,1.7) (\bifSelaAlpha,1.7)}
+    \closedcycle;
+    % ramo trivial: estavel (alpha<0) e instavel (alpha>0)
+    \addplot[estavel,  domain=-1.5:0]{0};
+    \addplot[instavel, domain=0:0.6]{0};
+    % ramos externos (estaveis) e internos / edge (instaveis)
+    \addplot[estavel,  domain=-1:0.6]{\bifExterno};
+    \addplot[estavel,  domain=-1:0.6]{-(\bifExterno)};
+    \addplot[instavel, domain=-1:0]{\bifInterno};
+    \addplot[instavel, domain=-1:0]{-(\bifInterno)};
+    % marcadores de bifurcacao (sela-no e forquilha)
+    \addplot[only marks, mark=*, mark size=2pt, black] coordinates
+    {(\bifSelaAlpha,1) (\bifSelaAlpha,-1) (\bifForqAlpha,0)};
+    % anotacoes de estabilidade
+    \node[font=\small] at (axis cs:-1.25,0.20) {S};
+    \node[font=\small, CorInstavel] at (axis cs:0.35,0.20) {U};
+    \node[font=\small] at (axis cs:0.33,1.50) {S};
+    \node[font=\small] at (axis cs:0.33,-1.50) {S};
+    \node[font=\small, CorInstavel] at (axis cs:-0.55,0.65) {U};
+    \node[font=\small, CorInstavel] at (axis cs:-0.55,-0.65) {U};
+  \end{axis}
+\end{tikzpicture}

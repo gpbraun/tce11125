@@ -1,0 +1,457 @@
+\documentclass{tcerelatorio}
+\addbibresource{../../reports/referencias.bib}
+
+\input{../results/hw5-macros.tex}
+
+\title{Estabilidade do escoamento de Couette}
+\author{Gabriel Braun}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Formulação do problema}
+
+O escoamento de Couette plano, gerado pelo deslizamento relativo de duas paredes paralelas, é um
+escoamento clássico de estabilidade hidrodinâmica. Seu comportamento é paradoxal: ele é
+linearmente estável para todo número de Reynolds, mas transiciona para a turbulência em
+experimentos a números de Reynolds moderados, por uma rota subcrítica. O estudo a seguir trata
+da estabilidade linear e modal, por um método numérico espectral.
+
+\begin{problema}\label{prob:couette}
+  von Mises estudou o estado estacionário do escoamento de Couette plano
+  \begin{equation}\label{eq:couette-base}
+    \frac{u_b(y)}{U_h} = \frac{y}{h}, \qquad v_b(y) = 0,
+  \end{equation}
+  em que $U_h$ é a velocidade da parede horizontal superior e $h$ é a distância vertical
+  entre as paredes,
+  o qual satisfaz as equações de conservação de massa e de quantidade de movimento de um
+  fluido newtoniano
+  incompressível,
+  \begin{equation}\label{eq:ns}
+    \nabla \cdot \mathbf{u} = 0, \qquad
+    \frac{\D \mathbf{u}}{\D t} = -\nabla P + \frac{1}{\Rey}\,\nabla^{2}\mathbf{u} ,
+  \end{equation}
+  em que $\Rey$ é o número de Reynolds, sujeito a condições de contorno de não-deslizamento e
+  impermeabilidade. von Mises mostrou que esse estado estacionário é linear e modalmente
+  estável para todo
+  número de Reynolds \cite{vonmises1912}. Pede-se:
+  \begin{enumerate}
+    \item adaptar um solver de Chebyshev, validado no escoamento de Poiseuille plano e
+      baseado em uma
+      diferenciação discreta de Chebyshev, para verificar as conclusões de von Mises
+      quando $v_w = 0$;
+    \item derivar o novo estado estacionário obtido ao remover a restrição de impermeabilidade das
+      paredes, isto é, admitindo que o fluido atravesse ambas as paredes com velocidade constante
+      $v_w$;
+    \item usar a versão adaptada do solver para estudar a estabilidade do escoamento
+      quando $v_w \neq 0$.
+  \end{enumerate}
+  \textbf{Bônus:} para uma única condição paramétrica, realizar uma análise de ordem de
+  acurácia, isto é,
+  traçar o erro absoluto em função do número de pontos da malha em escala
+  linear-logarítmica, comparando a
+  diferenciação discreta de Chebyshev e o esquema de diferenças finitas centradas de
+  segunda ordem com um
+  esquema de diferenças finitas centradas de quarta ordem a ser deduzido.
+\end{problema}
+
+A ferramenta para responder às três perguntas é a equação de Orr-Sommerfeld~\eqref{eq:os},
+descrita a seguir, resolvida numericamente por colocação de Chebyshev. O método espectral é
+preferido por convergir mais rápido que qualquer esquema de diferenças finitas, como demonstra
+a seção sobre ordem de acurácia.
+
+\section{Orr-Sommerfeld e o método de Chebyshev}
+
+Perturbações bidimensionais de um escoamento paralelo $U(y)$ são governadas, em modos normais
+$\hat v(y)\,e^{\mathrm{i}\alpha(x-ct)}$, pela equação de Orr-Sommerfeld
+\begin{equation}\label{eq:os}
+  \eqOS,
+\end{equation}
+em que $\alpha$ é o número de onda, $c=\omega/\alpha$ é a velocidade de fase complexa (o autovalor),
+$\Rey$ é o número de Reynolds e $\D=\mathrm{d}/\mathrm{d}y$. As condições de contorno de
+não deslizamento
+e impermeabilidade exigem $\hat v = \D\hat v = 0$ nas duas paredes. A perturbação cresce
+no tempo quando
+$\mathrm{Im}\,c>0$ e decai quando $\mathrm{Im}\,c<0$; a fronteira de estabilidade marginal é
+$\mathrm{Im}\,c=0$.
+
+A discretização segue o método de colocação de Chebyshev. Os campos são representados
+pelos seus valores
+em $n+1$ pontos de Gauss-Lobatto, $y_j=\cos(\pi j/n)$, e as derivadas por uma matriz de
+diferenciação
+$\D$ densa, exata para polinômios de grau até $n$. Esses dois objetos são construídos uma
+única vez: os
+pontos vêm de \wlinline{CGLPoints[n]} (a lista $\cos(\pi k/n)$), e a matriz de diferenciação de
+\wlinline{ChebyshevDiffMatrix[n]}, que devolve o par \wlinline{{pontos, D}} pela fórmula clássica de
+diferenciação espectral de Chebyshev. As potências mais altas saem por produto de matrizes,
+$\D^2=\D\cdot\D$ e $\D^4=\D^2\cdot\D^2$. Quando o domínio físico não é $[-1,1]$, a função
+\wlinline{MapDomain[pontos, D, {a, b}]} reescala os pontos e divide $\D$ pelo fator de mapeamento
+$(b-a)/2$; aqui o domínio do canal já é $[-1,1]$, e a reescala é a identidade.
+
+Com $\D$ e suas potências, monta-se a equação de Orr-Sommerfeld na forma de um problema de autovalor
+generalizado $\mathsf{A}\,\mathbf v = c\,\mathsf{B}\,\mathbf v$. Definindo
+$\mathsf{L}_2=\D^2-\alpha^2\mathsf I$
+e $\mathsf{L}_4=\D^4-2\alpha^2\D^2+\alpha^4\mathsf I$, e diagonalizando o perfil $U(y)$ e
+a sua segunda
+derivada $U''(y)$ nas matrizes $\mathsf U$ e $\mathsf U''$, as duas matrizes do problema são
+\[
+  \mathsf A = \mathsf L_4 - \mathrm{i}\alpha\Rey\,(\mathsf U\,\mathsf L_2 - \mathsf U'')
+  - \Rey\,v_w\,(\mathsf L_2\,\D),
+  \qquad
+  \mathsf B = -\mathrm{i}\alpha\Rey\,\mathsf L_2.
+\]
+O último termo de $\mathsf A$, proporcional a $v_w$, é o termo de atravessamento de
+parede discutido na
+seção seguinte; com $v_w=0$ recupera-se o Orr-Sommerfeld clássico. Essa montagem é feita por
+\wlinline{BuildOrrSommerfeld[U, U2, alpha, Re, n, vw]}, que recebe $U$ e $U''$ como funções de $y$ e
+devolve o par \wlinline{{A, B}}.
+
+As quatro condições de contorno $\hat v=\D\hat v=0$ nas duas paredes são impostas por
+substituição de
+linhas (método tau), na função \wlinline{ClampBoundaries}. As linhas de $\mathsf A$
+correspondentes aos
+dois pontos de parede recebem a condição de Dirichlet $\hat v=0$ (uma linha de
+identidade) e a condição de
+Neumann $\D\hat v=0$ (a linha correspondente da matriz $\D$), enquanto as mesmas linhas
+de $\mathsf B$ são
+zeradas. Com a linha de $\mathsf B$ nula, o autovalor associado a cada condição de
+contorno é empurrado
+para o infinito e descartado como espúrio na etapa seguinte. A montagem completa,
+incluindo a imposição
+das condições de contorno, e a resolução do espectro reduzem-se a:
+\begin{wl}
+  BuildOrrSommerfeld[u_, u2_, alpha_, re_, n_, vw_:0] := Module[{y, dy, d2, d4, l2, l4, aa, bb},
+    {y, dy} = N[ChebyshevDiffMatrix[n]]; d2 = dy.dy; d4 = d2.d2;
+    l2 = d2 - alpha^2 IdentityMatrix[n+1];
+    l4 = d4 - 2 alpha^2 d2 + alpha^4 IdentityMatrix[n+1];
+    (* matrizes A e B; ultimo termo de A = atravessamento *)
+    aa = l4 - I alpha re (DiagonalMatrix[u /@ y].l2 - DiagonalMatrix[u2 /@ y]) - re vw (l2.dy);
+    bb = -I alpha re l2;
+    ClampBoundaries[aa, bb,
+  <|"dirichlet" -> {1, n+1}, "neumann" -> {{2, 1}, {n, n+1}}, "Dy" -> dy|>]];
+
+  SolveEigenvalue[a_, b_] := Module[{values, vectors, pairs},
+    {values, vectors} = Eigensystem[{N[a], N[b]}];
+    (* descarta espurios e ordena do mais instavel ao mais estavel *)
+    pairs = Select[Transpose[{values, vectors}],
+    NumberQ[First[#]] && Abs[First[#]] < 10^6 &];
+    pairs = SortBy[pairs, -Im[First[#]] &];
+  {First /@ pairs, Last /@ pairs}];
+\end{wl}
+Em \wlinline{BuildOrrSommerfeld}, $\D=$\wlinline{ChebyshevDiffMatrix} fornece a
+diferenciação espectral e
+\wlinline{ClampBoundaries} impõe as quatro condições de contorno; o argumento opcional
+$v_w$ ativa o termo
+de atravessamento. Já \wlinline{SolveEigenvalue} chama \wlinline{Eigensystem[{A, B}]},
+filtra os modos com
+$|c|$ grande (os espúrios das linhas de contorno) e ordena os restantes por
+$\mathrm{Im}\,c$ decrescente,
+isto é, do mais instável para o mais estável. Para varreduras em $\alpha$ e $\Rey$ basta o autovalor
+líder, devolvido diretamente por \wlinline{MostUnstableEigenvalue[A, B, alpha]}, que toma
+o primeiro de
+\wlinline{SolveEigenvalue} e seleciona o $c$ com maior $\mathrm{Im}\,(\alpha c)$.
+
+O solver é validado no escoamento de Poiseuille plano, $U=1-y^2$, $U''=-2$, cujo ponto crítico é
+conhecido com precisão \cite{orszag1971}. A localização do ponto crítico é construída em
+duas camadas.
+Para um número de onda $\alpha$ fixo, a curva marginal $\Rey(\alpha)$ é o menor Reynolds
+em que o modo
+líder atinge o crescimento nulo. A taxa de crescimento do modo líder vem do helper local
+\wlinline{leadingC}, que encadeia montagem e resolução, e a curva marginal de
+\wlinline{marginalRe}, que
+resolve $\mathrm{Im}\,c(\Rey,\alpha)=0$ com \wlinline{FindRoot} a partir da semente
+$\Rey\approx 5700$:
+\begin{wl}
+  leadingC[u_, u2_, al_?NumericQ, re_?NumericQ, n_, vw_:0] :=
+  MostUnstableEigenvalue[Sequence @@ BuildOrrSommerfeld[u, u2, al, re, n, vw], al];
+
+  (* curva marginal: Reynolds que zera o crescimento do modo lider *)
+  marginalRe[al_?NumericQ] :=
+  re /. FindRoot[Im[leadingC[uPois, u2Pois, al, re, nOS]] == 0, {re, 5700, 6000}];
+\end{wl}
+O ponto crítico é então o mínimo dessa curva sobre $\alpha$, achado por
+\wlinline{FindMinimum} em torno de
+$\alpha\approx 1{,}02$. O resultado é
+\begin{equation}\label{eq:poiseuille-crit}
+  \Rey_c = \ReC, \qquad \alpha_c = \alphaCval, \qquad c_r = \cRval,
+\end{equation}
+em que $c_r=\mathrm{Re}\,c$ é avaliado no próprio ponto crítico, em concordância com o
+valor de referência
+$\Rey_c\approx 5772{,}22$, $\alpha_c\approx 1{,}021$, $c_r\approx 0{,}264$. Os valores
+críticos~\eqref{eq:poiseuille-crit} validam o solver. A
+Figura~\ref{fig:poiseuille} mostra o espectro
+de Orr-Sommerfeld nesse ponto, com a estrutura ramificada característica e o modo
+marginal tocando a reta
+$c_i=0$. O espectro é o conjunto de autovalores devolvido por \wlinline{SolveEigenvalue}, filtrado à
+janela física $-1<c_i<0{,}05$ e $0<c_r<1$.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/validacao_poiseuille.tex}
+  \caption{Espectro de Orr-Sommerfeld do escoamento de Poiseuille no ponto crítico
+    ($\Rey_c=\ReC$, $\alpha_c=\alphaCval$). Os autovalores formam os ramos clássicos; o
+    modo marginal
+    (ponto cheio) toca a reta de estabilidade neutra $c_i=0$ em $c_r=\cRval$,
+    reproduzindo o resultado de
+  Orszag.}
+  \label{fig:poiseuille}
+\end{figure}
+
+Ao autovalor marginal corresponde uma autofunção $\hat v(y)$, obtida diretamente do
+autovetor associado.
+Como \wlinline{SolveEigenvalue} já ordena os pares por crescimento decrescente, o modo marginal é o
+primeiro autovetor da lista, amostrado nos próprios pontos de Gauss-Lobatto $y_j$. Ele é
+normalizado pelo
+pico (módulo unitário e fase real no ponto de maior $|\hat v|$), com as partes real e
+imaginária e o módulo avaliados ao longo do canal. A
+Figura~\ref{fig:autof5} mostra esse modo: ele se anula nas duas paredes, como exigem as condições de
+contorno $\hat v=\D\hat v=0$, e concentra-se nas camadas críticas, onde a velocidade de
+fase $c_r$ iguala
+a velocidade do escoamento de base. É a estrutura clássica do modo de Tollmien-Schlichting.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/autofuncao.tex}
+  \caption{Autofunção $\hat v(y)$ do modo marginal de Poiseuille ($\Rey_c=\ReC$,
+    $\alpha_c=\alphaCval$),
+    normalizada pelo pico: módulo $|\hat v|$ e partes real e imaginária. A autofunção
+    anula-se nas paredes e
+  é localizada nas camadas críticas, característica do modo de Tollmien-Schlichting.}
+  \label{fig:autof5}
+\end{figure}
+
+\section{Couette de von Mises e paredes permeáveis}
+
+\paragraph{Parede impermeável ($v_w=0$).}
+Para o Couette, o estado-base~\eqref{eq:couette-base} dá, em forma adimensional,
+\begin{equation}\label{eq:couette-cond}
+  U = y, \qquad U'' = 0,
+\end{equation}
+de modo que o termo de produção da equação de Orr-Sommerfeld~\eqref{eq:os} desaparece
+(a matriz $\mathsf U''$ é nula). A condição $U''=0$ em~\eqref{eq:couette-cond} é a raiz da
+estabilidade incondicional, pois remove o único mecanismo de produção inviscida. A
+verificação consiste em varrer, para cada $\Rey$, os
+números de onda
+$\alpha$ em $[0{,}2,\,1{,}4]$ e tomar o maior $\mathrm{Im}\,c$ entre eles, com cada
+autovalor calculado por
+\wlinline{MostUnstableEigenvalue}. Percorrendo $\Rey$ de mil a dezesseis mil, esse máximo
+permanece negativo em
+todos os casos: o escoamento é estável para todo $\Rey$, confirmando o resultado de von
+Mises. A curva de
+$v_w=0$ na Figura~\ref{fig:couette} resume essa verificação, traçando os pares
+$(\Rey,\max_\alpha\mathrm{Im}\,c)$.
+
+\paragraph{Parede permeável ($v_w\neq 0$).}
+Removendo a impermeabilidade, o fluido atravessa as paredes com velocidade normal
+constante $v_w$, e o
+estado-base ganha uma componente transversal $v_b=v_w$. O equilíbrio da quantidade de
+movimento~\eqref{eq:ns} na
+direção do escoamento reduz-se a $U'' = \Rey\,v_w\,U'$, cuja solução, com $U(\pm 1)=\pm 1$, é
+\begin{equation}\label{eq:base-permeavel}
+  \eqBase, \qquad \gamma = \Rey\,v_w,
+\end{equation}
+com as constantes $A$ e $B$ fixadas pelas condições de contorno. Esse resultado analítico se obtém
+diretamente: \wlinline{DSolve} integra a equação linear de segunda ordem, deixando duas
+constantes de
+integração, e \wlinline{Solve} as fixa impondo $U(\pm 1)=\pm 1$, devolvendo as razões de
+amplitude que
+produzem $A$ e $B$. Em código:
+\begin{wl}
+  (* estado-base permeavel: integra com U(pm 1) = pm 1 *)
+  sol = DSolve[{U''[y] == Re vw U'[y], U[-1] == -1, U[1] == 1}, U, y];
+  Ub[y_] = U[y] /. First[sol];
+\end{wl}
+A forma fechada~\eqref{eq:base-permeavel} é reescrita numericamente de modo
+estável (evitando
+exponenciais grandes quando $\gamma$ é elevado) e amostrada para vários $\gamma$,
+produzindo os perfis da
+Figura~\ref{fig:base}. O perfil deixa de ser linear: para
+$\gamma$ pequeno recupera-se o Couette, e à medida que $\gamma$ cresce ele se curva, concentrando o
+cisalhamento junto a uma das paredes, como mostra a Figura~\ref{fig:base}. Ao contrário
+do Couette puro,
+agora $U''\neq 0$, e a velocidade de atravessamento advecta a vorticidade da perturbação,
+o que adiciona
+o termo $-\Rey\,v_w\,(\mathsf L_2\,\D)$ à matriz $\mathsf A$ da equação de
+Orr-Sommerfeld, ativado pelo
+argumento $v_w$ de \wlinline{BuildOrrSommerfeld}.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/estado_base_permeavel.tex}
+  \caption{Estado-base permeável $U(y)=A+B\,e^{\gamma y}$ para vários $\gamma=\Rey\,v_w$.
+    Em $\gamma=0$
+    recupera-se o perfil linear de Couette; com $\gamma$ crescente o perfil se curva e o
+    cisalhamento se
+  concentra junto à parede superior.}
+  \label{fig:base}
+\end{figure}
+
+Refazendo a análise de estabilidade com esse estado-base e o termo de atravessamento,
+isto é, repetindo a
+varredura em $\alpha$ de \wlinline{MostUnstableEigenvalue} mas agora passando o perfil
+permeável $U(y;\gamma)$,
+a sua segunda derivada $U''(y;\gamma)$ e o argumento $v_w=\vwRep$ a
+\wlinline{BuildOrrSommerfeld}, a maior
+taxa de crescimento permanece negativa em toda a faixa de Reynolds moderado examinada, até
+$\Rey=1{,}6\times10^4$, como mostra a curva de $v_w=\vwRep$ na Figura~\ref{fig:couette}.
+Nesse intervalo o
+atravessamento apenas modifica a magnitude da taxa de decaimento, sem desestabilizar o
+escoamento. Esse
+resultado, porém, vale só para a faixa de Reynolds varrida, e não deve ser tomado como estabilidade
+incondicional.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/couette_crescimento.tex}
+  \caption{Maior taxa de crescimento temporal $\max_\alpha \mathrm{Im}\,c$ em função de
+    $\Rey$, para a
+    parede impermeável ($v_w=0$) e permeável ($v_w=\vwRep$), na faixa de Reynolds
+    moderado. Ambas as curvas
+    permanecem abaixo da reta de estabilidade neutra; a instabilidade do caso permeável
+    só aparece em
+  Reynolds muito maior, na Figura~\ref{fig:throughflow}.}
+  \label{fig:couette}
+\end{figure}
+
+De fato, em números de Reynolds muito maiores o quadro se inverte. O atravessamento curva
+o perfil de base
+e concentra o cisalhamento junto a uma das paredes, e essa camada cisalhante intensa
+sustenta um modo
+viajante que acaba por se tornar instável. Ao contrário do Couette puro, o escoamento com
+atravessamento
+possui um número de Reynolds crítico finito \cite{shankar2021}. Para confirmá-lo,
+estendeu-se a busca do
+ponto marginal a Reynolds da ordem de $10^5$, parametrizando o atravessamento pelo número
+de Reynolds de
+atravessamento $R_T=v_w\Rey$, que é o próprio expoente $\gamma$ da base. Nesse regime há
+muitos autovalores
+próximos e o simples rastreio do mais instável salta de um modo a outro; por isso
+busca-se diretamente o
+modo físico, de velocidade de fase $c_r\approx0{,}70$, e localiza-se o Reynolds marginal
+por bissecção:
+\begin{wl}
+  (* autovalor mais proximo do modo fisico c ~ 0.70 (evita o salto de modo em Re alto) *)
+  cNearTF[rt_, al_, re_, n_] := Module[{vals},
+    vals = First[SolveEigenvalue[Sequence @@
+    BuildOrrSommerfeld[uBase[#, rt]&, u2Base[#, rt]&, al, re, n, rt/re]]];
+  MinimalBy[vals, Abs[# - 0.70]&, 1][[1]]];
+\end{wl}
+A Figura~\ref{fig:throughflow} traça o número de Reynolds crítico $R_c(R_T)$ assim
+obtido, ao lado do
+benchmark. O Couette com atravessamento tem $R_c$ finito, com mínimo perto de $R_T=5$, onde
+$R_c\approx\rcTFcinco$, e a reprodução independente concorda com a referência dentro de
+$\tfErr\%$. O
+atravessamento é, portanto, desestabilizador, e o sentido dele não importa, pois o
+problema é simétrico
+em $v_w\to-v_w$.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/throughflow.tex}
+  \caption{Número de Reynolds crítico $R_c$ do Couette com atravessamento, em função do
+    número de Reynolds
+    de atravessamento $R_T=v_w\Rey$. Ao contrário do Couette puro (estável para todo
+    $\Rey$), surge um $R_c$
+    finito, da ordem de $10^5$, com mínimo perto de $R_T=5$. Os círculos são a presente
+    reprodução por
+    colocação de Chebyshev; a linha é a solução de referência de Shankar e Shivakumara
+    \cite{shankar2021}, com
+  a qual concordam dentro de $\tfErr\%$.}
+  \label{fig:throughflow}
+\end{figure}
+
+\section{Ordem de acurácia}
+
+A escolha do método de Chebyshev justifica-se pela sua taxa de convergência. Compara-se
+aqui o erro com
+que cada esquema aproxima a primeira derivada de uma função suave de teste, $f(y)=e^{\sin 2y}$, cuja
+derivada exata $f'(y)=2\cos(2y)\,e^{\sin 2y}$ serve de referência. Para cada $N$ mede-se
+o erro máximo
+sobre a malha. No caso espectral, a derivada numérica é o produto $\D\cdot\mathbf f$, com
+$\D$ vinda de
+\wlinline{ChebyshevDiffMatrix[N]} e $\mathbf f$ a função amostrada nos pontos de Gauss-Lobatto. Nos
+esquemas de diferenças finitas, a malha é uniforme com passo $h=2/N$, e a derivada é a
+fórmula central
+correspondente. O esquema de segunda ordem usa $\bigl(f_{j+1}-f_{j-1}\bigr)/(2h)$, e o de
+quarta ordem é
+deduzido combinando quatro expansões de Taylor de modo a cancelar os termos até $h^4$:
+\begin{wl}
+  (* diferenca central de 2a e 4a ordem *)
+  fd2[j_] := (f[[j+1]] - f[[j-1]]) / (2 h);
+  fd4[j_] := (-f[[j+2]] + 8 f[[j+1]] - 8 f[[j-1]] + f[[j-2]]) / (12 h);
+\end{wl}
+A ordem de acurácia de cada esquema é a inclinação da reta de $\log(\text{erro})$ contra
+$\log N$, obtida
+por \wlinline{FindFit} sobre os pontos com $N\geq 16$, fornecendo os valores
+$\ordemFDdois$ e $\ordemFDquatro$. O painel superior da Figura~\ref{fig:conv} apresenta o
+erro máximo em
+escala log-log. Os esquemas de diferenças finitas exibem retas de inclinação igual à sua ordem,
+$\ordemFDdois$ e $\ordemFDquatro$, próximas dos valores teóricos $-2$ e $-4$. A diferenciação de
+Chebyshev, por sua vez, cai mais rápido que qualquer potência de $N$ (convergência
+espectral), atingindo o
+limite de precisão de máquina já com poucas dezenas de pontos. O painel registra, para
+cada $N$, o erro
+da diferenciação de Chebyshev e o das duas fórmulas de diferenças finitas. Essa mesma
+convergência aparece
+no próprio
+autovalor crítico: o painel inferior mostra o erro de $\Rey_c(N)$ em relação a uma malha fina
+($N=120$), reconstruído por
+\begin{wl}
+  (* Re critico em funcao de N (resolucao da malha) *)
+  reCofN[n_?NumericQ] :=
+  re /. FindRoot[Im[leadingC[uPois, u2Pois, alphaC, re, n]] == 0, {re, 5700, 6000}];
+\end{wl}
+para cada $N$, que despenca várias ordens de grandeza entre $N=24$ e $N=40$ e satura logo
+em seguida.
+É a razão de usar o
+método espectral no solver de Orr-Sommerfeld: poucas dezenas de pontos bastam para
+resolver o problema com
+alta acurácia.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/convergencia.tex}
+  \caption{Acima: erro máximo da primeira derivada de uma função suave em função de $N$ (log-log);
+    as diferenças finitas de segunda e quarta ordem seguem retas de inclinação $\ordemFDdois$ e
+    $\ordemFDquatro$, enquanto Chebyshev converge mais rápido que qualquer potência.
+    Abaixo: convergência
+    espectral do número de Reynolds crítico, $|\Rey_c(N)-\Rey_c(120)|$, que cai
+    abruptamente e satura com
+  poucas dezenas de modos.}
+  \label{fig:conv}
+\end{figure}
+
+\section{Discussão}
+
+O método espectral de Chebyshev, validado contra o número de Reynolds crítico clássico do Poiseuille
+($\Rey_c=\ReC$), confirmou que o escoamento de Couette de von Mises é incondicionalmente
+estável enquanto
+as paredes são impermeáveis. O atravessamento, porém, altera esse quadro. Embora não introduza
+instabilidade em números de Reynolds moderados, ele desestabiliza o escoamento a um
+número de Reynolds
+crítico finito, ainda que elevado, da ordem de $10^5$. A reprodução independente do
+número de Reynolds
+crítico em função do atravessamento concorda com a solução de referência de Shankar e
+Shivakumara dentro
+de $\tfErr\%$, o que valida o solver de Orr-Sommerfeld em um regime exigente, de alto
+número de Reynolds e
+forte cisalhamento junto à parede. A análise de ordem de acurácia explicou a preferência pelo
+método espectral: enquanto as diferenças finitas convergem algebricamente, com erro
+proporcional a uma
+potência fixa de $N$, a diferenciação de Chebyshev converge exponencialmente para funções suaves.
+
+A estabilidade modal incondicional do Couette descreve apenas o comportamento
+assintótico. Como o operador de Orr-Sommerfeld é
+fortemente não-normal, o escoamento admite crescimento transiente substancial, mecanismo pelo qual
+perturbações de amplitude finita desencadeiam a transição subcrítica observada em experimentos
+\cite{schmid2001}. A análise modal, sozinha, é portanto necessária mas não suficiente
+para descrever a
+transição em escoamentos cisalhantes \cite{drazin2004}.
+
+\section*{Disponibilidade do código}
+Todo o código em Wolfram Language que gera os resultados e as figuras deste relatório está
+disponível em \url{https://github.com/gpbraun/tce11125}, na pasta \texttt{hw5-couette-von-mises}.
+
+\printbibliography
+\end{document}

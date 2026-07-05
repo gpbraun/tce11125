@@ -1,0 +1,10 @@
+wrap = true
+wraplen = 100
+wrapmin = 90
+tabsize = 2
+tabchar = "space"
+format-tables = false
+lists = []
+no-indent-envs = []
+wrap-chars = []
+verbatims = ["wl"]

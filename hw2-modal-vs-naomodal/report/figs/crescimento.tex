@@ -1,0 +1,25 @@
+% Analise nao-modal: crescimento transiente G(t) por R (esq.) e Gmax(R) ~ R^2 (dir.).
+\begin{tikzpicture}
+  \begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.8cm}, tcepanel]
+    % --- Painel A: G(t) para varios R (eixo y log) ---
+    % tempo reescalado t/R: o pico ocorre em t~R, entao todas as curvas colapsam o pico em t/R~1
+    \nextgroupplot[xlabel={$t/R$}, ylabel={$G(t)$}, ymode=log,
+      xmin=0, xmax=6, ymin=1, ymax=1e4,
+      title={crescimento transiente},
+    legend style={at={(0.97,0.95)}, anchor=north east, font=\scriptsize}]
+    \addplot[curva,paletaA] table[x expr=\thisrow{t}/25,  y=G] {../results/gt-25.dat};
+    \addplot[curva,paletaC] table[x expr=\thisrow{t}/50,  y=G] {../results/gt-50.dat};
+    \addplot[curva,paletaD] table[x expr=\thisrow{t}/100, y=G] {../results/gt-100.dat};
+    \addplot[curva,paletaE] table[x expr=\thisrow{t}/200, y=G] {../results/gt-200.dat};
+    \legend{$R=25$,$R=50$,$R=100$,$R=200$}
+    % --- Painel B: Gmax(R) em log-log (inclinacao 2) ---
+    \nextgroupplot[xlabel={$R$}, ylabel={$G_{\max}$}, xmode=log, ymode=log,
+      xmin=18, xmax=240, ymin=40, ymax=8000,
+      domain=18:240, samples=40,
+      title={$G_{\max}\sim R^{2}$},
+    legend style={at={(0.03,0.95)}, anchor=north west, font=\scriptsize}]
+    \addplot[ptinstavel] table[x=R,y=Gmax] {../results/gmax.dat};
+    \addplot[estavel]{\gmaxFit};
+    \legend{dados,ajuste}
+  \end{groupplot}
+\end{tikzpicture}

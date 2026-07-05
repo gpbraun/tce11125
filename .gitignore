@@ -1,0 +1,24 @@
+# LaTeX (artefatos de build; os PDFs finais SAO versionados)
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.out
+*.toc
+*.synctex.gz
+*.bcf
+*.bbl
+*.blg
+*.run.xml
+_minted-*/
+
+# Wolfram (cache de derivacoes simbolicas)
+*.mx
+
+# Material de terceiros (nao versionar)
+notebooks/
+referencia/
+
+# Config local / sistema operacional
+.claude/settings.local.json
+.DS_Store

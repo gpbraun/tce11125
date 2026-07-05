@@ -1,0 +1,25 @@
+% Fronteira de estabilidade marginal no plano (Ra, Ma): abaixo da curva o repouso
+% condutivo e estavel,
+% acima instala-se a conveccao. A curva cheia com marcadores e a fronteira marginal
+% computada (zero do
+% determinante 6x6); a reta cinza e a aproximacao linear de Nield (1964), Ra/Ra_c +
+% Ma/Ma_c = 1, que liga
+% o limite de Marangoni puro (Pearson, Ra=0, Ma_c~79.6) ao de empuxo puro (Ma=0,
+% Ra_c~669, Rayleigh-Benard
+% desta configuracao). A proximidade entre a curva e a reta mede o quanto o acoplamento empuxo-
+% termocapilaridade segue a simples superposicao linear.
+\begin{tikzpicture}
+  \begin{axis}[tceaxis, xlabel={$\Ra$ (n\'umero de Rayleigh)}, ylabel={$\Ma_c$ (Marangoni
+      cr\'itico)},
+      xmin=0, xmax=720, ymin=0, ymax=88,
+    title={fronteira de estabilidade no plano $(\Ra,\Ma)$}]
+    \addplot[refline, no marks] table[x=Ra, y=MacNield] {../results/fronteira.dat};
+    \addplot[estavel, mark=*, mark size=1.3pt] table[x=Ra, y=Mac] {../results/fronteira.dat};
+    \node[anchor=south west, font=\scriptsize] at (axis cs:18,78) {Pearson ($\Ra=0$)};
+    \node[anchor=north, font=\scriptsize, CorRef] at (axis cs:320,5)
+    {Rayleigh-B\'enard ($\Ma=0$)};
+    \node[font=\footnotesize] at (axis cs:155,15) {est\'avel};
+    \node[font=\footnotesize] at (axis cs:400,55) {inst\'avel};
+    \legend{Nield (linear), fronteira marginal}
+  \end{axis}
+\end{tikzpicture}

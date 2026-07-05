@@ -1,0 +1,11 @@
+% Crescimento temporal maximo omega_i,max vs razao de velocidades R (cresce ~linear).
+\begin{tikzpicture}
+  \begin{axis}[tceaxis,
+      xlabel={$R$ (razao de velocidades)}, ylabel={$\omega_{i,\max}$},
+    xmin=0.4, xmax=2.6, ymin=0, ymax=0.5]
+    \addplot[estavel, mark=*, mark size=1.6pt] table[x=R,y=omegaimax]
+    {../results/crescimento_R.dat};
+    \node[anchor=north west, font=\scriptsize, CorRef] at (axis cs:0.6,0.48)
+    {$\omega_{i,\max}\approx\slopeOmegaR\,R$};
+  \end{axis}
+\end{tikzpicture}

@@ -1,0 +1,475 @@
+\documentclass{tcerelatorio}
+\addbibresource{../../reports/referencias.bib}
+
+\input{../results/hw6-macros.tex}
+
+\title{Estabilidade da camada de mistura}
+\author{Gabriel Braun}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Formulação do problema}
+
+Uma camada de mistura é a região de cisalhamento entre duas correntes paralelas de velocidades
+diferentes. É um escoamento livre, sem paredes, e por isso sua instabilidade é não
+viscosa: o motor é a
+inflexão do perfil de velocidade, que pelo critério de Rayleigh é condição necessária para a
+instabilidade. O estudo distingue dois tipos de instabilidade. Na instabilidade
+\emph{convectiva}, uma perturbação cresce mas é arrastada para longe, de modo que, em um
+ponto fixo, o
+escoamento acaba retornando ao repouso. Na instabilidade \emph{absoluta}, a perturbação cresce e se
+espalha contra a corrente, contaminando todo o domínio. A transição entre os dois
+regimes, governada pela
+razão de velocidades, é o que se analisa a seguir \cite{huerre1990}.
+
+\begin{problema}\label{prob:ml}
+  Considere o início da instabilidade absoluta em uma camada de mistura planar, estudada
+  originalmente por
+  Huerre e Monkewitz (1985) \cite{huerre1985}, e reproduza para esse problema os resultados de
+  Alves et al.\ (2019) \cite{alves2019}, abordando:
+  \begin{enumerate}
+    \item calcular a frequência e o número de onda do ponto de sela, ambos em função da razão de
+      velocidades, de modo a reproduzir a Figura~2 do artigo, e fornecer a razão de velocidades
+      crítica $R = R_a$ que produz $\mathrm{Im}[\omega_0] = 0$;
+    \item traçar um mapa de colisão, semelhante à Figura~3 (esquerda) do artigo, entre os
+      ramos que se
+      propagam a jusante e a montante, exibindo algumas curvas antes ($R < R_a$), em ($R = R_a$) e
+      depois ($R > R_a$) da colisão;
+    \item calcular ambas as curvas de máxima descida, isto é, as obtidas quando
+      $\mathrm{Im}[\partial\omega/\partial\alpha] = 0$ para $R < R_a$ e
+      $\mathrm{Re}[\partial\omega/\partial\alpha] = 0$ para $R > R_a$, e traçá-las sobre a figura do
+      item~2;
+    \item calcular a velocidade de grupo $\partial\omega/\partial\alpha$, usando a mesma
+      fórmula deduzida
+      da condição de solvabilidade, em alguns dos pontos de sela, para mostrar que ela é nula.
+  \end{enumerate}
+\end{problema}
+
+O perfil de velocidade da camada de mistura é o perfil em tangente hiperbólica de Huerre e
+Monkewitz \cite{huerre1985},
+\begin{equation}
+  U(y) = 1 + R\tanh(y) ,
+  \label{eq:perfil}
+\end{equation}
+em que $R$ é a razão de velocidades que mede o contraste entre as duas correntes. A
+perturbação infinitesimal de número de onda $\alpha$ e velocidade de fase $c=\omega/\alpha$
+satisfaz a equação de Rayleigh,
+\begin{equation}
+  \eqRayleigh ,
+  \label{eq:rayleigh}
+\end{equation}
+uma equação não viscosa cuja única fonte de instabilidade é o ponto de inflexão de
+\eqref{eq:perfil}, presente para todo $R$. Como o escoamento é livre e se estende ao
+infinito, o problema de autovalor associado a \eqref{eq:rayleigh} não tem solução fechada
+simples e é resolvido numericamente pelo método de tiro, descrito a seguir.
+
+\section{Método de tiro para a equação de Rayleigh}
+
+A equação de Rayleigh \eqref{eq:rayleigh} é uma equação diferencial de segunda ordem com
+condições de contorno no infinito.
+O método de tiro a transforma em dois problemas de valor inicial. Longe da camada de
+cisalhamento, onde
+$U''\to 0$, a solução limitada decai como $e^{-\alpha|y|}$; essa é a condição inicial
+artificial imposta
+nos extremos $y=\pm L$. Integra-se então o problema de valor inicial do extremo superior
+até $y=0$ e do
+extremo inferior até $y=0$, e exige-se que as duas soluções se casem, isto é, que o
+Wronskiano se anule
+em $y=0$. Essa condição é a relação de dispersão.
+
+Na implementação, o domínio infinito é truncado num semicomprimento finito $L=10$, valor amplo o
+bastante para que a perturbação já tenha decaído nas bordas. O cálculo do Wronskiano está
+fatorado na
+função \wlinline{RayleighShooting[U, U2, {-L, L}, {alpha, omega}]}: ela escreve a equação
+de Rayleigh como
+um sistema de primeira ordem em $\hat v$ e $\hat v'$, integra esse sistema por
+\wlinline{NDSolve} em cada
+semidomínio a partir das condições iniciais de decaimento, lê os valores de $\hat v$ e
+$\hat v'$ em $y=0$
+nos dois lados e devolve o Wronskiano. O número complexo retornado se anula exatamente quando o par
+$(\alpha,\omega)$ é um autovalor. Como o problema é não viscoso, a velocidade de fase
+$c=\omega/\alpha$
+aparece no termo $U''/(U-c)$, que tem uma singularidade na camada crítica $U=c$; manter
+$\omega$ no plano
+complexo afasta o integrando dessa singularidade ao longo do eixo real. A função, em
+forma condensada, é:
+\begin{wl}
+  RayleighShooting[U_, U2_, {ym_, yp_}, {alpha_, omega_}] := Module[
+    {c = omega/alpha, eq, sup, inf, vSup, pSup, vInf, pInf},
+    eq = {v'[y] == p[y], p'[y] == alpha^2 v[y] + U2[y] v[y]/(U[y] - c)};
+    (* tiro nos dois semidominios a partir do decaimento *)
+    sup = First @ NDSolve[{eq, v[yp] == 1, p[yp] == -alpha}, {v, p}, {y, 0, yp}];
+    inf = First @ NDSolve[{eq, v[ym] == 1, p[ym] ==  alpha}, {v, p}, {y, ym, 0}];
+    {vSup, pSup} = {v[0], p[0]} /. sup;
+    {vInf, pInf} = {v[0], p[0]} /. inf;
+    (* Wronskiano em y=0: zera no autovalor *)
+  vSup pInf - pSup vInf];
+\end{wl}
+
+O autovalor temporal $\omega(\alpha;R)$ é então obtido anulando o Wronskiano para cada
+$\alpha$ e cada
+$R$. Esse passo foi encapsulado na função \wlinline{temporalOmega}, que combina o tiro com um
+\wlinline{FindRoot} sobre $\omega$, partindo de uma estimativa inicial:
+\begin{wl}
+  temporalOmega[a_, r_, guess_] := omega /. FindRoot[
+    (* acha omega que anula o Wronskiano do tiro *)
+    RayleighShooting[uB[#, r] &, u2B[#, r] &, {-L, L}, {a, omega}] == 0,
+  {omega, guess}, WorkingPrecision -> 16];
+\end{wl}
+A estimativa inicial parte de $c\approx 1+0{,}43\,i$, próxima ao autovalor instável de Michalke, e
+$\alpha\approx 0{,}44$, o número de onda de maior crescimento. A precisão de trabalho de
+16 dígitos no
+\wlinline{FindRoot} é suficiente para reproduzir os valores de referência. O método foi
+validado contra o
+resultado clássico de Michalke para o crescimento temporal \cite{michalke1964}, obtido
+com números de
+onda $\alpha$ reais.
+
+\section{Crescimento temporal}
+
+Para $\alpha$ real, a parte imaginária de $\omega$ é a taxa de crescimento temporal. A curva
+$\omega_i(\alpha)$ para a razão de velocidades $R=1$ é construída varrendo $\alpha$ pela função
+\wlinline{growthCurveAt}, que percorre os números de onda por continuação: cada chamada a
+\wlinline{temporalOmega} reaproveita o autovalor do passo anterior como estimativa
+inicial, de modo que o
+\wlinline{FindRoot} segue o mesmo ramo modal sem saltar para outro. A varredura é feita
+em dois sentidos a
+partir do número de onda de maior crescimento, cobrindo a curva inteira:
+\begin{wl}
+  growthCurveAt[r_] := Module[{acc = {}, seed = alphaSeed cSeed, om},
+    (* varre alpha para cima, semente do passo anterior *)
+    Do[om = temporalOmega[a, r, seed]; AppendTo[acc, {a, Im[om], Re[om]}]; seed = om,
+    {a, Join[Range[0.444, 0.96, 0.04], {0.98}]}];
+    seed = alphaSeed cSeed;
+    (* e para baixo, completando a curva *)
+    Do[om = temporalOmega[a, r, seed]; AppendTo[acc, {a, Im[om], Re[om]}]; seed = om,
+    {a, Range[0.40, 0.10, -0.04]}];
+  SortBy[acc, First]];
+\end{wl}
+A taxa de crescimento atinge o máximo
+\[
+  \omega_{i,\max} = \omegaIMax \quad \text{em}\quad \alpha = \alphaMax,
+\]
+valores extraídos por \wlinline{MaximalBy} sobre os pontos calculados. O modo torna-se neutro em
+$\alpha = \alphaNeutro$, raiz de $\omega_i(\alpha)=0$ obtida por um \wlinline{FindRoot}
+dedicado. Tudo isso
+concorda com os valores clássicos $\omega_{i,\max}\approx 0{,}19$, $\alpha\approx 0{,}44$
+e $\alpha=1$
+\cite{criminale2003}.
+
+A autofunção do modo mais instável, na Figura~\ref{fig:autof}, é obtida resolvendo diretamente por
+\wlinline{NDSolve} o sistema de primeira ordem da equação de Rayleigh nos dois
+semidomínios, com $\omega$
+já fixado no autovalor mais instável. O módulo $|\hat v(y)|$ é normalizado pelo seu valor máximo. A
+autofunção é localizada na camada de cisalhamento e decai exponencialmente para fora
+dela, como esperado de um modo de um escoamento livre, o
+que confirma que o truncamento em $y=\pm L$ não distorce a solução.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/autofuncao.tex}
+  \caption{Módulo da autofunção $|\hat v(y)|$ do modo mais instável ($R=1$, $\alpha=\alphaMax$). A
+  perturbação concentra-se na camada de cisalhamento e decai exponencialmente para os dois lados.}
+  \label{fig:autof}
+\end{figure}
+
+A intensidade da instabilidade é controlada pela razão de velocidades. Para cada $R$ numa faixa de
+$0{,}6$ a $2{,}4$, a função \wlinline{maxGrowthVsR} maximiza $\omega_i$ sobre uma pequena
+tabela de números
+de onda, sempre via \wlinline{temporalOmega}. A Figura~\ref{fig:cresR} mostra que a taxa
+de crescimento máxima cresce
+quase linearmente com $R$: quanto maior o contraste de velocidades entre as
+correntes, mais
+forte o cisalhamento e mais intensa a instabilidade.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/crescimento_R.tex}
+  \caption{Taxa de crescimento temporal máxima $\omega_{i,\max}$ em função da razão de
+    velocidades $R$. O
+  crescimento é aproximadamente proporcional a $R$, refletindo a intensidade do cisalhamento.}
+  \label{fig:cresR}
+\end{figure}
+
+\section{Velocidade de grupo e a natureza da instabilidade}
+
+O crescimento temporal não distingue instabilidade convectiva de absoluta. Essa distinção depende de
+como a perturbação se propaga, o que é medido pela velocidade de grupo
+$\partial\omega/\partial\alpha$. A
+derivada é calculada pela função \wlinline{groupVelocity}, que aproxima
+$\partial\omega/\partial\alpha$ por
+uma diferença central: avalia \wlinline{temporalOmega} em $\alpha\pm h$ com passo pequeno e forma o
+quociente $(\omega_{+}-\omega_{-})/(2h)$.
+\begin{wl}
+  groupVelocity[a_] := Module[{om2, om1},
+    (* diferenca central de omega em alpha *)
+    om2 = temporalOmega[a + h, 1.0, (a + h) cSeed];
+    om1 = temporalOmega[a - h, 1.0, (a - h) cSeed];
+  (om2 - om1)/(2 h)];
+\end{wl}
+A Figura~\ref{fig:vg} mostra a velocidade de grupo ao longo dos
+números de onda reais para $R=1$, tabelada por \wlinline{Table}. Sua parte real é
+constante e igual a
+$\vgMedia$, calculada como a média $\mathrm{Re}[\partial\omega/\partial\alpha]$ pela função
+\wlinline{Mean}; esse valor é exatamente a velocidade média de advecção das duas correntes. Como a
+velocidade de grupo é não
+nula, qualquer pacote de ondas é arrastado para longe, e o escoamento é convectivamente instável
+\cite{huerre1990}.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/velocidade_grupo.tex}
+  \caption{Velocidade de grupo $\partial\omega/\partial\alpha$ ao longo de $\alpha$ real
+    ($R=1$). A parte
+    real é igual à advecção média ($=1$); a parte imaginária anula-se no número de onda de maior
+  crescimento. A velocidade de grupo não nula caracteriza a instabilidade convectiva.}
+  \label{fig:vg}
+\end{figure}
+
+A instabilidade absoluta exige velocidade de grupo nula, $\partial\omega/\partial\alpha =
+0$. Como ao
+longo dos números de onda reais a parte real vale sempre $1$, essa condição só pode ser satisfeita
+deformando $\alpha$ para o plano complexo, no chamado ponto de sela da relação de
+dispersão. O ponto de
+sela $(\alpha_0,\omega_0)$ é solução do sistema
+\begin{equation}
+  \mathcal{D}(\alpha,\omega) = 0, \qquad \frac{\partial \mathcal{D}}{\partial \alpha} = 0 ,
+  \label{eq:sela}
+\end{equation}
+e corresponde, pelo critério de Briggs-Bers, ao pinçamento de dois ramos espaciais de
+propagação oposta.
+A frequência absoluta é $\omega_0$, e o escoamento é absolutamente instável quando
+$\mathrm{Im}[\omega_0]
+> 0$. Para a camada de mistura com correntes no mesmo sentido, a advecção média arrasta
+as perturbações e
+a instabilidade é convectiva; é necessário contrafluxo suficiente, ou seja, $R$ acima de uma razão
+crítica $R_a$, para que o pinçamento alcance o eixo real e $\mathrm{Im}[\omega_0]$ se anule.
+
+O ponto de sela definido por \eqref{eq:sela} foi seguido numericamente, a partir do tiro,
+por continuação na razão de
+velocidades:
+partindo de um caso fortemente absoluto e diminuindo $R$, rastreia-se o par
+$(\alpha_0,\omega_0)$ no plano
+complexo, sempre reaproveitando a frequência do passo anterior como estimativa inicial. A
+localização da
+sela em cada $R$ está fatorada em três funções encaixadas. A função \wlinline{groupVelMag} devolve o
+módulo $|\partial\omega/\partial\alpha|$ num dado $\alpha$ complexo, novamente por
+diferença central de
+\wlinline{temporalOmega}, e funciona como o resíduo da condição de sela. A função
+\wlinline{findSaddle}
+varre uma grade quadrada de $\alpha$ no plano complexo e seleciona, por
+\wlinline{MinimalBy}, o ponto que
+minimiza esse resíduo. A função \wlinline{saddle} aplica \wlinline{findSaddle} duas
+vezes, primeiro numa
+grade grossa e depois numa fina centrada no candidato anterior, e devolve $\{\alpha_0,\omega_0,
+|\partial\omega/\partial\alpha|\}$. A varredura em $R$ percorre uma lista decrescente de
+razões e propaga
+a semente de um passo ao seguinte:
+\begin{wl}
+  groupVelMag[a_, r_, omSeed_] := Module[{om = temporalOmega[a, r, omSeed]},
+  Abs[(temporalOmega[a + h, r, om] - temporalOmega[a - h, r, om])/(2 h)]];
+  (* varre grade complexa de alpha, minimiza |d omega/d alpha| *)
+  findSaddle[r_, aSeed_, omSeed_, radius_, nn_] := MinimalBy[
+    Flatten[Table[ar + I ai,
+        {ar, Re[aSeed] - radius, Re[aSeed] + radius, 2 radius/nn},
+    {ai, Im[aSeed] - radius, Im[aSeed] + radius, 2 radius/nn}], 1],
+  groupVelMag[#, r, omSeed] &][[1]];
+  saddle[r_, aSeed_, omSeed_] := Module[{a1, om1},
+    (* refina a sela: grade grossa, depois fina *)
+    a1 = findSaddle[r, aSeed, omSeed, 0.05, 5];
+    a1 = findSaddle[r, a1, omSeed, 0.015, 5];
+    om1 = temporalOmega[a1, r, omSeed];
+  {a1, om1, groupVelMag[a1, r, om1]}];
+\end{wl}
+A Figura~\ref{fig:saddle} mostra o resultado. À esquerda, a taxa de crescimento absoluta
+$\mathrm{Im}[\omega_0]$ decresce com $R$ e cruza o zero na razão crítica
+\begin{equation}
+  R_a = \RaCrit ,
+  \label{eq:racrit}
+\end{equation}
+calculada por um \wlinline{FindRoot} de $\mathrm{Im}[\omega_0]=0$ sobre uma interpolação
+(\wlinline{Interpolation}) da coluna $\mathrm{Im}[\omega_0]$ da tabela de selas. O resultado está em
+excelente acordo com o valor $R_a\approx 1{,}315$
+de Huerre e Monkewitz \cite{huerre1985,alves2019}. Acima de $R_a$ a instabilidade é
+absoluta; abaixo,
+convectiva. À direita, a frequência $\mathrm{Re}[\omega_0]$ e o número de onda
+$\mathrm{Re}[\alpha_0]$ do
+ponto de sela variam suavemente com a razão de velocidades, reproduzindo o comportamento
+da Figura~2 do
+trabalho de referência.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/saddle_vs_R.tex}
+  \caption{Ponto de sela em função da razão de velocidades $R$. Esquerda: taxa de
+    crescimento absoluta
+    $\mathrm{Im}[\omega_0]$, que cruza o zero em $R_a=\RaCrit$, separando o regime
+    convectivo ($R<R_a$) do
+    absoluto ($R>R_a$). Direita: frequência $\mathrm{Re}[\omega_0]$ e número de onda
+    $\mathrm{Re}[\alpha_0]$
+  do ponto de sela.}
+  \label{fig:saddle}
+\end{figure}
+
+O pinçamento pode ser visto diretamente no plano de $\alpha$ complexo. Os dois ramos espaciais
+$\alpha(\omega)$ para $\omega$ real formam o contorno $\mathrm{Im}[\omega(\alpha)]=0$,
+extraído da grade de
+$\omega(\alpha)$ pela função \wlinline{spatialBranchesAt[R,a0,om0]} centrada na sela de cada $R$:
+\begin{wl}
+  spatialBranchesAt[r_, aCenter_, omSeed_] := Module[{arG, aiG, grid, range},
+    arG = Subdivide[Re[aCenter] - radius, Re[aCenter] + radius, nGrid - 1];
+    aiG = Subdivide[Im[aCenter] - radius, Im[aCenter] + radius, nGrid - 1];
+    grid = Table[temporalOmega[ar + I ai, r, omSeed], {ai, aiG}, {ar, arG}];
+    range = {{First[arG], Last[arG]}, {First[aiG], Last[aiG]}};
+    (* ramos espaciais = contorno Im[omega]=0 *)
+  zeroContour[Map[Im, grid, {2}], range]];
+\end{wl}
+Aqui \wlinline{zeroContour} extrai o contorno de nível zero do campo
+$\mathrm{Im}[\omega]$ sobre a grade.
+A Figura~\ref{fig:colisao} acompanha esse contorno em três razões de velocidade. Para
+$R=\rAntes<R_a$ a sela
+está abaixo do eixo de $\omega$ real e os dois ramos, um vindo de jusante e o outro de
+montante, aparecem
+separados; ao crescer $R$ eles se aproximam até colidirem na sela $\alpha_0$ exatamente em $R=R_a$
+(pinçamento de Briggs-Bers); para $R=\rDepois>R_a$ os ramos já se reconectaram pelo lado
+oposto. Essa
+colisão, e a passagem da sela pelo eixo real, é a assinatura geométrica da instabilidade absoluta.
+
+Sobre o mesmo mapa traçam-se ainda as curvas de máxima descida e máxima subida, definidas por
+$\mathrm{Im}[\partial\omega/\partial\alpha]=0$ e
+$\mathrm{Re}[\partial\omega/\partial\alpha]=0$ e calculadas
+pela diferenciação numérica da mesma grade ($\mathrm{d}\omega/\mathrm{d}\alpha$ por
+diferença central);
+ambas se cruzam precisamente em $\alpha_0$, onde a velocidade de grupo se anula.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/mapa_colisao.tex}
+  \caption{Mapa de colisão dos ramos espaciais $\alpha(\omega)$ (contorno
+    $\mathrm{Im}[\omega(\alpha)]=0$)
+    no plano de $\alpha$ complexo, antes ($R=\rAntes$), em ($R=R_a$) e após
+    ($R=\rDepois$) a colisão. Os ramos
+    de jusante e de montante colidem no ponto de sela $\alpha_0$ em $R_a$ (pinçamento de
+    Briggs-Bers).
+    Sobrepostas, as curvas de máxima descida e máxima subida cruzam-se em $\alpha_0$, onde
+  $\partial\omega/\partial\alpha=0$.}
+  \label{fig:colisao}
+\end{figure}
+
+A natureza de sela do ponto $\alpha_0$ fica mais nítida num recorte ampliado dessas duas curvas. A
+Figura~\ref{fig:maxdesc} mostra que elas se cruzam exatamente em $\alpha_0$, onde a
+velocidade de grupo
+$\partial\omega/\partial\alpha$ se anula. Quantitativamente, na sela crítica em $R=R_a$ o resíduo de
+$|\partial\omega/\partial\alpha|$ é $\dwdaResSela$, pequeno frente à escala unitária da advecção,
+confirmando que a velocidade de grupo se anula no ponto de sela.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/maxima_descida.tex}
+  \caption{Curvas de máxima descida ($\mathrm{Im}[\partial\omega/\partial\alpha]=0$) e de
+    máxima subida
+    ($\mathrm{Re}[\partial\omega/\partial\alpha]=0$) no plano de $\alpha$ complexo, em
+    $R=R_a$. As duas curvas
+  cruzam-se no ponto de sela $\alpha_0$, onde a velocidade de grupo se anula.}
+  \label{fig:maxdesc}
+\end{figure}
+
+\section{Discussão}
+
+A análise estabeleceu, pelo método de tiro, o comportamento temporal da camada de
+mistura, recuperando o
+crescimento de Michalke ($\omega_{i,\max}=\omegaIMax$ em $\alpha=\alphaMax$, neutro em
+$\alpha\approx 1$) e mostrando que a instabilidade se intensifica linearmente com a razão
+de velocidades.
+O cálculo da velocidade de grupo identificou o regime convectivo: com as correntes no
+mesmo sentido, a
+parte real da velocidade de grupo iguala a advecção média e não se anula, de modo que
+toda perturbação é
+varrida para jusante.
+
+A transição para a instabilidade absoluta foi obtida pela análise do ponto de sela da relação de
+dispersão no plano de $\alpha$ complexo, seguindo o pinçamento de Briggs-Bers por
+continuação na razão de
+velocidades. Esse seguimento forneceu a razão crítica \eqref{eq:racrit}, a partir da qual
+a frequência
+absoluta torna-se real e a instabilidade passa a contaminar todo o domínio, em acordo com
+o valor clássico
+de Huerre e Monkewitz \cite{huerre1985,alves2019}. O método de tiro, validado no
+comportamento temporal,
+mostrou-se assim suficiente para reproduzir tanto o crescimento de Michalke quanto o limiar de
+instabilidade absoluta da camada de mistura.
+
+A velocidade de grupo foi avaliada aqui por diferença finita, isto é, perturbando
+$\alpha$ e medindo a
+variação de $\omega$. Esse caminho é direto, mas o ponto de sela admite um tratamento
+mais rigoroso, que
+dispensa a diferenciação numérica e impõe a condição de velocidade de grupo nula
+diretamente ao problema
+de autovalor diferencial, por uma condição de solvabilidade do tipo Fredholm.
+Diferenciando a equação de
+Rayleigh em relação a $\alpha$ obtém-se uma equação para a derivada
+$\partial\hat v/\partial\alpha$, governada pelo mesmo operador linear $\mathcal{L}$ do
+problema direto, mas
+agora não homogênea: o lado direito reúne os termos vindos da dependência explícita do operador em
+$\alpha$ e em $\omega$, e este último carrega o fator $\partial\omega/\partial\alpha$ que se quer
+determinar. No ponto de sela o operador $\mathcal{L}$ é singular, pois admite o modo
+direto $\hat v$ como
+solução não trivial do problema homogêneo. A alternativa de Fredholm garante então que a equação não
+homogênea só tem solução se o seu lado direito for ortogonal ao núcleo do operador
+adjunto $\mathcal{L}^{
+\dagger}$, ou seja, à autofunção adjunta $\hat v^{\dagger}$. Impor essa ortogonalidade fornece, sem
+aproximar nada por diferenças, a velocidade de grupo como um quociente de produtos internos do modo
+adjunto com os dois pedaços do termo de forçamento,
+\[
+  \frac{\partial\omega}{\partial\alpha}
+  = \frac{\langle \hat v^{\dagger}, \, \partial_\alpha \mathcal{L}\,\hat v \rangle}
+  {\langle \hat v^{\dagger}, \, \partial_\omega \mathcal{L}\,\hat v \rangle} ,
+\]
+e a condição de sela $\partial\omega/\partial\alpha=0$ reduz-se a anular o numerador
+desse quociente. Na
+prática, o problema direto e o problema auxiliar de sensitividade compartilham o operador
+e podem ser
+integrados juntos pelo mesmo método de tiro, o que torna o cálculo da sela e de sua
+velocidade de grupo um
+único procedimento. Essa rota por análise de sensitividade é a empregada por Alves et al.\ na
+identificação de instabilidades absolutas \cite{alves2019}, e é a justificativa rigorosa por trás do
+resíduo $|\partial\omega/\partial\alpha|=\dwdaResSela$ que se obteve por diferença finita
+no ponto de sela
+crítico.
+
+A distinção entre os dois regimes tem uma interpretação física direta, que dá sentido à
+razão crítica
+$R_a$. Uma instabilidade convectiva comporta-se como um amplificador de ruído: como toda
+perturbação é
+advectada para fora da região de interesse, a dinâmica observada num ponto fixo é a
+resposta forçada do
+escoamento a perturbações externas, e amplifica seletivamente, ao longo do trajeto, as frequências
+contidas no forçamento ambiente, por menor que seja sua amplitude. Cessado o forçamento,
+o escoamento
+relaxa de volta ao estado base. Uma instabilidade absoluta, ao contrário, comporta-se
+como um oscilador
+auto-excitável: a perturbação cresce no próprio local em que se originou e se espalha
+também contra a
+corrente, de modo que o escoamento desenvolve uma dinâmica intrínseca, com frequência
+$\mathrm{Re}[\omega_0
+]$ bem definida, que independe de qualquer forçamento externo e persiste por conta
+própria. A passagem de
+um regime ao outro é exatamente o que a razão crítica $R_a$ assinala na camada de mistura: para
+$R<R_a$ a advecção média vence e o escoamento é um amplificador de ruído, ao passo que
+para $R>R_a$ o
+contrafluxo é suficiente para sustentar o oscilador auto-excitável. Essa leitura de
+instabilidade local
+como convectiva ou absoluta, e sua relevância para o comportamento global de escoamentos cisalhantes
+livres, foi estabelecida por Huerre e Monkewitz \cite{huerre1990,huerre1985} e é hoje
+parte do tratamento
+padrão da estabilidade hidrodinâmica não viscosa \cite{criminale2003}.
+
+\section*{Disponibilidade do código}
+Todo o código em Wolfram Language que gera os resultados e as figuras deste relatório está
+disponível em \url{https://github.com/gpbraun/tce11125}, na pasta
+\texttt{hw6-camada-mistura-absoluta}.
+
+\printbibliography
+\end{document}

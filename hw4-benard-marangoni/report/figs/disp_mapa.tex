@@ -1,0 +1,15 @@
+% Mapa da relacao de dispersao: determinante normalizado D(k,Ma) (Ra=0, Bi=0). A transicao de cor
+% (contorno-zero) coincide com a curva marginal Ma(k) (linha preta); acima dela o
+% estado-base e instavel.
+\begin{tikzpicture}
+  \begin{axis}[tceaxis, xlabel={$k$}, ylabel={$\mathrm{Ma}$},
+      xmin=1.3, xmax=3.0, ymin=5, ymax=160,
+      colormap={bwr}{color=(CorDestaque) color=(white) color=(CorInstavel)},
+      colorbar, colorbar style={ylabel={$\mathcal{D}$ normalizado}, ytick={-1,0,1}},
+    point meta min=-1, point meta max=1, enlargelimits=false]
+    \addplot[matrix plot*, mesh/cols=35, point meta=explicit]
+    table[x=k, y=Ma, meta=g] {../results/disp_mapa.dat};
+    \addplot[estavel, very thick] table[x=k, y=Ra0] {../results/marginal.dat};
+    \node[anchor=north, font=\scriptsize] at (axis cs:2.1,150) {marginal $\mathcal{D}=0$};
+  \end{axis}
+\end{tikzpicture}

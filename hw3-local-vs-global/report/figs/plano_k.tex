@@ -1,0 +1,23 @@
+% Plano complexo do numero de onda k. A relacao de dispersao local sigma(k)=R-k^2/Re-ik
+% tem um ponto de
+% sela em k0=-i Re/2 (criterio de instabilidade absoluta, d sigma/d k = 0). Re[sigma]
+% possui ali uma sela:
+% e maximo ao longo da reta de maxima descida Im[k]=-Re/2 e minimo ao longo da reta de maxima subida
+% Re[k]=0; os contornos de iso-crescimento Re[sigma]=const sao hiperboles centradas em
+% k0. O valor da sela
+% sigma0=R-Re/4 da a taxa de crescimento absoluta, que se anula no onset R=R_c=Re/4.
+\begin{tikzpicture}
+  \begin{axis}[tceaxis, xlabel={$\mathrm{Re}\,k$}, ylabel={$\mathrm{Im}\,k$},
+      xmin=-2.5, xmax=2.5, ymin=-4.6, ymax=0.5,
+      title={plano complexo de $k$: sela e m\'axima descida},
+    legend style={font=\scriptsize}]
+    \addplot[paletaC, densely dotted, line width=1.2pt, empty line=jump]
+    table[x=kr,y=ki] {../results/plano_k_iso.dat};
+    \addplot[estavel] table[x=kr,y=ki] {../results/plano_k_descida.dat};
+    \addplot[refline] table[x=kr,y=ki] {../results/plano_k_subida.dat};
+    \legend{iso-crescimento $\mathrm{Re}\,\sigma$, m\'axima descida, m\'axima subida}
+    \addplot[ptinstavel] coordinates {(0,-2)};
+    \node[anchor=south west, font=\scriptsize, CorRef] at (axis cs:0,-2)
+    {sela $k_0=-\tfrac{i\,\Rey}{2}$};
+  \end{axis}
+\end{tikzpicture}

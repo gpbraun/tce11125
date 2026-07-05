@@ -1,0 +1,16 @@
+% Diagrama de bifurcacao subcritica obtido das simulacoes nao-lineares: norma final do estado
+% (em t grande) versus amplitude inicial da perturbacao eps, para R fixo. Abaixo do limiar eps_c a
+% trajetoria relamina (norma ~ 0); acima dele transita ao estado nao-trivial (norma O(1)). O SALTO
+% descontinuo em eps_c e a assinatura da bifurcacao subcritica: nao ha ramo intermediario estavel.
+\begin{tikzpicture}
+  \begin{axis}[tceaxis, xmode=log, xlabel={$\varepsilon$ (amplitude inicial)},
+      ylabel={$\|\mathbf{u}(t\!\to\!\infty)\|$}, ymin=-0.05, ymax=1.25,
+    title={diagrama de bifurca\c{c}\~ao ($R=\rBif$)}]
+    \draw[refline] (axis cs:\epscBif,-0.05) -- (axis cs:\epscBif,1.25);
+    \addplot[curva, mark=*, mark size=1.1pt] table[x=eps,y=norma] {../results/bifurcacao.dat};
+    \node[anchor=south east, font=\scriptsize, CorRef] at (axis cs:\epscBif,1.25)
+    {$\varepsilon_c$};
+    \node[font=\scriptsize, CorEstavel, anchor=south] at (axis cs:0.0006,0.05) {relaminariza};
+    \node[font=\scriptsize, CorInstavel, anchor=south] at (axis cs:0.02,0.9) {transita};
+  \end{axis}
+\end{tikzpicture}

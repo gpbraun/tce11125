@@ -1,0 +1,14 @@
+% Autofuncao v(y) do modo marginal de Poiseuille (Re_c, alpha_c): parte real, imaginaria e modulo,
+% normalizadas pelo pico. Anula-se nas paredes (v = Dv = 0) e concentra-se na camada critica.
+\begin{tikzpicture}
+  \begin{axis}[tceaxis,
+      xlabel={$y$}, ylabel={$\hat v(y)$ (normalizada)},
+      xmin=-1, xmax=1, ymin=-0.6, ymax=1.05,
+    legend style={font=\small}]
+    \draw[refline] (axis cs:-1,0) -- (axis cs:1,0);
+    \addplot[estavel, thick]            table[x=y,y=vabs] {../results/autofuncao.dat};
+    \addplot[curva, paletaC]            table[x=y,y=vr]   {../results/autofuncao.dat};
+    \addplot[curva, paletaD, densely dashed] table[x=y,y=vi] {../results/autofuncao.dat};
+    \legend{$|\hat v|$,$\mathrm{Re}\,\hat v$,$\mathrm{Im}\,\hat v$}
+  \end{axis}
+\end{tikzpicture}

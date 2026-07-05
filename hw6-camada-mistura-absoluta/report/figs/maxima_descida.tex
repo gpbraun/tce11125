@@ -1,0 +1,16 @@
+% Curvas de maxima descida (Im[d omega/d alpha]=0) e maxima subida (Re[d omega/d alpha]=0) no plano
+% alpha complexo, em R=R_a. Cruzam-se no ponto de sela alpha0 (onde d omega/d alpha = 0), definindo
+% a deformacao do contorno de integracao na analise de Briggs-Bers.
+\begin{tikzpicture}
+  \begin{axis}[tceaxis, xlabel={$\mathrm{Re}\,\alpha$}, ylabel={$\mathrm{Im}\,\alpha$},
+      xmin=0.14, xmax=0.38, ymin=-0.60, ymax=-0.36, title={curvas de maxima descida em $R=R_a$},
+    legend style={font=\scriptsize}]
+    \addplot[estavel]                                    table[x=ar,y=ai]
+    {../results/maxdescida.dat};
+    \addplot[paletaC, densely dashed, line width=1.6pt]  table[x=ar,y=ai]
+    {../results/maxsubida.dat};
+    \legend{m\'axima descida,m\'axima subida}
+    \addplot[ptinstavel] coordinates {(\selaAr,\selaAi)};
+    \node[anchor=south, font=\scriptsize, CorRef] at (axis cs:\selaAr,-0.41) {sela $\alpha_0$};
+  \end{axis}
+\end{tikzpicture}

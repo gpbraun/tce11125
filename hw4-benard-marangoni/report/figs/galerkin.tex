@@ -1,0 +1,13 @@
+% Verificacao cruzada por Galerkin: convergencia de Ra_c(Nt) ao valor classico
+% rigido-rigido 1707.76.
+\begin{tikzpicture}
+  \begin{axis}[tceaxis,
+      xlabel={$N_t$ (n\'umero de termos)}, ylabel={$\Ra_c$},
+    xmin=0.7, xmax=4.3, ymin=1706, ymax=1731, xtick={1,2,3,4}]
+    \draw[refline] (axis cs:0.7,1707.76) -- (axis cs:4.3,1707.76);
+    \addplot[estavel, mark=*, mark size=2pt] table[x=Nt,y=Rac] {../results/galerkin.dat};
+    \legend{Galerkin}
+    \node[anchor=south, font=\scriptsize, CorRef] at (axis cs:3.0,1708.1)
+    {$\Ra_c=1707{,}76$ (Chandrasekhar)};
+  \end{axis}
+\end{tikzpicture}

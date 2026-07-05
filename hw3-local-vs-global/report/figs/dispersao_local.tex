@@ -1,0 +1,13 @@
+% LSA local (A=0): relacao de dispersao sigma(k)=R-k^2/Re-i k para k real (R=R_c=Re/4).
+\begin{tikzpicture}
+  \begin{axis}[tceaxis,
+      xlabel={$k$}, ylabel={$\sigma$},
+    xmin=-3, xmax=3, ymin=-3, ymax=1.3]
+    \draw[refline] (axis cs:-3,0) -- (axis cs:3,0);
+    \addplot[estavel]        table[x=k,y=sigmar] {../results/dispersao.dat};
+    \addplot[curva, paletaC] table[x=k,y=sigmai] {../results/dispersao.dat};
+    \legend{$\sigma_r$ (crescimento),$\sigma_i$ (fase)}
+    \node[anchor=north east, font=\scriptsize, CorRef] at (axis cs:2.9,1.25)
+    {$R=R_c=\Rey/4=\RcLocal$};
+  \end{axis}
+\end{tikzpicture}

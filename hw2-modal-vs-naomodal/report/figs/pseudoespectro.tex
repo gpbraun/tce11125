@@ -1,0 +1,22 @@
+% Pseudoespectro de A (R=50): contornos sigma_min(zI-A)=eps no plano complexo. Os autovalores
+% (quadruplos) ficam todos em z=-1/R=-0,02, mas os contornos eps se estendem muito alem deles e
+% cruzam o eixo imaginario Re z=0, entrando no semiplano direito. Essa protrusao
+% (criterio de Kreiss)
+% explica o crescimento transiente apesar do espectro ser estavel: e a assinatura geometrica da
+% nao-normalidade (Trefethen & Embree 2005). Um operador normal teria contornos circulares colados
+% aos autovalores.
+\begin{tikzpicture}
+  \begin{axis}[tceaxis, width=8.6cm, height=8.0cm,
+      xlabel={$\mathrm{Re}\,z$}, ylabel={$\mathrm{Im}\,z$},
+      xmin=-0.42, xmax=0.42, ymin=-0.42, ymax=0.42,
+      title={pseudoespectro de $A$ ($R=50$)},
+    legend style={font=\scriptsize}]
+    \draw[refline] (axis cs:0,-0.42) -- (axis cs:0,0.42);
+    \addplot[paletaD, line width=1pt] table {../results/pseudo-1.dat};
+    \addplot[paletaC, line width=1pt] table {../results/pseudo-2.dat};
+    \addplot[paletaE, line width=1pt] table {../results/pseudo-3.dat};
+    \addplot[paletaB, line width=1pt] table {../results/pseudo-4.dat};
+    \addplot[ptestavel] table {../results/pseudo_autovalor.dat};
+    \legend{$\epsilon=0{,}03$, $\epsilon=0{,}06$, $\epsilon=0{,}12$, $\epsilon=0{,}2$, espectro}
+  \end{axis}
+\end{tikzpicture}

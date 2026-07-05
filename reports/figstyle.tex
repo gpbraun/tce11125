@@ -1,0 +1,84 @@
+% =====================================================================================
+% figstyle.tex — estilos TikZ/pgfplots compartilhados das figuras (TCE11125)
+% =====================================================================================
+% Fonte unica de estilo das figuras: cores semanticas, estilos de curva/marcador e o
+% estilo de eixo. Cores semanticas: preto = estavel, vermelho tracejado = instavel, cinza =
+% referencia/linear, azul claro = regiao destacada.
+% Carregado uma vez pela classe tcerelatorio.cls. Idempotente (\providecommand/\definecolor).
+% =====================================================================================
+
+\RequirePackage{tikz}
+\RequirePackage{pgfplots}
+\RequirePackage{pgfplotstable}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+\usetikzlibrary{calc}
+
+% --- cores semanticas (espelham core/Report.wl) --------------------------------------
+\definecolor{CorEstavel}{RGB}{0,0,0}
+\definecolor{CorInstavel}{RGB}{209,30,30}
+\definecolor{CorRef}{gray}{0.45}
+\definecolor{CorDestaque}{RGB}{220,235,250}
+% paleta sobria multi-curva (paletaA..F = $paleta do Report.wl)
+\definecolor{paletaA}{RGB}{0,0,0}
+\definecolor{paletaB}{RGB}{209,30,30}
+\definecolor{paletaC}{RGB}{41,87,158}
+\definecolor{paletaD}{RGB}{43,140,87}
+\definecolor{paletaE}{RGB}{140,92,18}
+\definecolor{paletaF}{RGB}{115,69,158}
+
+% --- estilos de linha/curva (tikz: valem em \draw E em \addplot) ---------------------
+% (espessura absoluta em pt => consistencia entre figuras)
+\tikzset{
+  estavel/.style  = {CorEstavel, line width=1.7pt},
+  instavel/.style = {CorInstavel, line width=1.7pt, dash pattern=on 6pt off 4pt},
+  linear/.style   = {CorRef, line width=1.1pt, dash pattern=on 1.5pt off 3pt},
+  refline/.style  = {CorRef, line width=0.8pt, dash pattern=on 1.5pt off 3pt},
+  curva/.style    = {paletaC, line width=1.7pt},
+}
+% --- estilos de marcador (pgfplots: usam 'only marks'/'mark', so em \addplot) --------
+\pgfplotsset{
+  ptestavel/.style  = {only marks, mark=*, mark size=2pt,
+  mark options={fill=CorEstavel, draw=CorEstavel}},
+  ptinstavel/.style = {only marks, mark=o, mark size=2pt,
+  mark options={draw=CorInstavel, line width=1pt}},
+}
+
+% --- estilo de eixo (Frame limpo, fonte do texto) -----------------------------------
+% pgfplots ja desenha o box (4 lados) por padrao; aqui afinamos cor, fonte e tamanho.
+\pgfplotsset{
+  tceaxis/.style = {
+    width = 11.5cm, height = 7.2cm,
+    axis line style = {CorRef!85, line width=0.5pt},
+    tick style      = {CorRef!85, line width=0.5pt},
+    tick label style = {font=\footnotesize},
+    label style      = {font=\small},
+    title style      = {font=\small, yshift=2pt},
+    legend style     = {font=\footnotesize, draw=CorRef!60, fill=white},
+    % legenda: figura de coluna unica => fora da caixa, a direita, alinhada ao topo;
+    % entradas sempre a esquerda (herdado tambem por tcepanel).
+    legend pos        = outer north east,
+    legend cell align = left,
+    enlargelimits = false,
+  },
+  % painel para grades lado a lado (groupplots horizontais 2x2): cada coluna ocupa metade
+  % da largura.
+  tcepanel/.style = {
+    tceaxis,
+    width = 8.0cm, height = 5.7cm,
+    % painel posiciona a legenda por dentro (cada \nextgroupplot define at/anchor);
+    % reverte o 'outer' herdado, mantendo o cell align=left.
+    legend pos = north east,
+  },
+  % painel empilhado verticalmente (1 coluna x N linhas): largura de coluna unica => cabe na pagina.
+  % (figuras de 2 paineis que nao cabem lado a lado sao empilhadas; legenda por dentro de
+  % cada painel)
+  tcevstack/.style = {
+    tceaxis,
+    width = 11.5cm, height = 5.2cm,
+    legend pos = north east,
+  },
+}
+
+% --- macros de coordenada usadas pelas figuras (defaults; sobrescritas pelos .tex gerados)
+\providecommand{\PgfPlaceholder}{0}

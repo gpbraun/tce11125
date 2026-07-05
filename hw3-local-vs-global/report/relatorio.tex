@@ -1,0 +1,329 @@
+\documentclass{tcerelatorio}
+\addbibresource{../../reports/referencias.bib}
+
+\input{../results/hw3-macros.tex}
+
+\title{Instabilidade local e global}
+\author{Gabriel Braun}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Formulação do problema}
+
+A distinção entre instabilidade local e global está no centro do estudo de escoamentos
+que evoluem no
+espaço. A análise local trata o escoamento como se fosse homogêneo e infinito, e pergunta se uma
+perturbação cresce. A análise global trata o domínio finito e o escoamento real, e
+pergunta se o sistema
+como um todo se desestabiliza. As duas descrições não coincidem em geral, porque em um
+domínio finito uma
+perturbação pode crescer mas ser arrastada para fora antes de contaminar o escoamento. O
+modelo a seguir,
+uma equação de Burgers modificada, manifesta o contraste entre os comportamentos local e
+global num regime
+bem definido \cite{barletta2017}.
+
+\begin{problema}\label{prob:burgers}
+  Considere a equação de Burgers modificada
+  \begin{equation}\label{eq:burgers}
+    \frac{\partial u}{\partial t} + u\,\frac{\partial u}{\partial x}
+    = \frac{1}{\Rey}\,\frac{\partial^{2} u}{\partial x^{2}} + R\,\bigl(u - f(x)\bigr) + A\,f(x),
+    \qquad f(x) = 1 + A x,
+  \end{equation}
+  sujeita às condições de contorno
+  \begin{equation}\label{eq:burgers-bc}
+    u(x=0,t) = 1, \qquad \left.\frac{\partial u}{\partial x}\right|_{x=L} = A,
+  \end{equation}
+  em que $\Rey$ e $R$ têm o mesmo significado de antes, e os parâmetros $L$ e $A$ controlam,
+  respectivamente, o tamanho do domínio e a não homogeneidade do estado estacionário, esta última
+  decorrente de $u_s(x) = f(x)$. Estude os comportamentos local e global das
+  perturbações, usando uma
+  análise de estabilidade linear e modal (LSA) para o problema local ($A=0$ e $L\to\infty$) e uma
+  simulação numérica direta (DNS) para o problema global ($A\neq 0$ e $L$ finito),
+  comparando os dois
+  conjuntos de resultados para diferentes valores de $A$ e $L$.
+\end{problema}
+
+Toma-se ao longo do trabalho $\Rey = \ReVal$, de modo que o limiar local de instabilidade
+absoluta seja
+$\Rey/4 = \RcLocal$, como se deduz a seguir.
+
+\section{Análise local: convectiva versus absoluta}
+
+No problema local, $A=0$ na equação de governo~\eqref{eq:burgers} e o estado-base é
+uniforme, $u_s = 1$. Linearizando $u = 1 + u'$
+e mantendo a
+parte linear, obtém-se $\partial_t u' = (1/\Rey)\partial_{xx} u' - \partial_x u' +
+R\,u'$. Substituindo o
+modo normal $u' \sim e^{\mathrm{i}k x + \sigma t}$ chega-se à relação de dispersão
+\begin{equation}\label{eq:dispersao}
+  \eqSigma .
+\end{equation}
+A taxa de crescimento temporal, $\mathrm{Re}\,\sigma = R - k^2/\Rey$, é máxima em $k=0$ e
+vale $R$: o escoamento é temporalmente instável para qualquer $R>0$. Isso, porém, não
+significa instabilidade global, pois o termo $-\mathrm{i}k$ em~\eqref{eq:dispersao} indica
+que as perturbações se propagam. A natureza da instabilidade é decidida pelo ponto de sela
+da relação de dispersão, onde a velocidade de grupo se anula, $\partial\sigma/\partial k = 0$.
+Resolvendo, obtém-se
+\begin{equation}\label{eq:sela}
+  k_0 = -\mathrm{i}\,\frac{\Rey}{2}, \qquad \eqSaddle .
+\end{equation}
+A instabilidade é absoluta quando $\mathrm{Re}\,\sigma_0 > 0$ em~\eqref{eq:sela}, ou seja,
+quando $R > \Rey/4$. Para
+$\Rey=\ReVal$, o limiar absoluto local é $R_c = \Rey/4 = \RcLocal$: abaixo dele a instabilidade é
+convectiva (as perturbações crescem mas são arrastadas), e acima dele é absoluta (crescem
+  e contaminam
+todo o domínio). A Figura~\ref{fig:disp} mostra a relação de dispersão para números de onda reais no
+limiar.
+
+Cada passo dessa dedução tem um equivalente direto em álgebra computacional, o que evita
+erros de sinal
+e garante a forma fechada. A relação de dispersão é simplesmente uma função do número de
+onda e de $R$;
+o número de onda da sela é a raiz da velocidade de grupo, obtida derivando $\sigma$ em
+relação a $k$ com
+\wlinline{D} e resolvendo a equação resultante com \wlinline{Solve}; e a taxa de crescimento na sela
+sai por substituição e \wlinline{Simplify}.
+
+\begin{wl}
+  (* relacao de dispersao local *)
+  dispersion[kk_, r_] := r - kk^2/reV - I kk;
+
+  (* sela: raiz da velocidade de grupo *)
+  k0 = k /. Solve[D[dispersion[k, r], k] == 0, k][[1]];
+  saddleSigma = Simplify[dispersion[k0, r]];
+  rcLocal = reV/4;
+\end{wl}
+
+\noindent
+Com $\Rey$ fixo ($\mathtt{reV}$), \wlinline{Solve[D[dispersion[k,r],k]==0,k]} devolve a única raiz
+$k_0=-\mathrm{i}\,\Rey/2$, e \wlinline{Simplify[dispersion[k0,r]]} devolve $\sigma_0 =
+R-\Rey/4$. Como a
+relação de dispersão é tratada de ponta a ponta como objeto simbólico, a equação que se imprime no
+relatório e a equação que se resolve são literalmente a mesma, o que elimina erros de
+sinal e fixa a forma
+fechada.
+
+Como $\sigma(k)$ é uma função quadrática de $k$, o ponto de sela é exato e em forma
+fechada: o critério de pinçamento de Briggs-Bers, que em geral exige rastrear numericamente os ramos
+espaciais $k(\omega)$ no plano complexo até a colisão, reduz-se aqui à única raiz $k_0 =
+-\mathrm{i}\,\Rey/2$
+obtida acima. Não há, portanto, necessidade de um diagrama de colisão no plano de $k$
+complexo: toda a
+informação sobre a transição de convectiva para absoluta está contida em $\sigma_0 = R - \Rey/4$.
+
+Por ser $\sigma(k)$ analítica, pode-se examinar o que ocorre quando $k$ assume valores
+complexos, onde a
+instabilidade absoluta se manifesta. O ponto onde a
+velocidade de grupo se anula, $\partial\sigma/\partial k = 0$, está em $k_0 =
+-\mathrm{i}\,\Rey/2$, isto é,
+nas coordenadas $(\mathrm{Re}\,k_0,\mathrm{Im}\,k_0) = (0,\,-\Rey/2)$ do plano. Ali a
+parte real da taxa de
+crescimento, $\mathrm{Re}\,\sigma$, tem um ponto de sela:
+deslocando-se ao longo da reta $\mathrm{Im}\,k = -\Rey/2$ (a reta de máxima descida),
+$\mathrm{Re}\,\sigma$
+atinge ali o seu máximo; deslocando-se ao longo da reta $\mathrm{Re}\,k = 0$ (a reta de
+máxima subida),
+atinge o seu mínimo. As curvas de nível $\mathrm{Re}\,\sigma = \text{const}$ são, por
+isso, hipérboles
+centradas em $k_0$. O valor de $\sigma$ exatamente nessa sela é $\sigma_0 = R - \Rey/4$, já obtido
+anteriormente, e é a taxa de crescimento absoluta: a taxa com que uma
+perturbação cresce em um
+ponto fixo do espaço, depois de descontado o arraste. Essa taxa se anula no limiar $R =
+R_c = \Rey/4$, o
+que reproduz o critério de instabilidade absoluta. A Figura~\ref{fig:planok} mostra esse
+retrato no plano
+complexo de $k$, que é a base do método do ponto de sela usado para detectar a
+instabilidade absoluta.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/plano_k.tex}
+  \caption{Retrato da taxa de crescimento $\sigma(k)$ no plano complexo do número de onda, no limiar
+    absoluto. As curvas de nível de $\mathrm{Re}\,\sigma$ são hipérboles em torno do ponto de sela
+    $k_0=-\mathrm{i}\,\Rey/2$, onde a velocidade de grupo se anula. A reta de máxima descida
+    ($\mathrm{Im}\,k=-\Rey/2$), ao longo da qual $\mathrm{Re}\,\sigma$ é máxima na sela,
+    e a reta de máxima
+    subida ($\mathrm{Re}\,k=0$), ao longo da qual é mínima, cruzam-se em $k_0$. O valor da sela,
+  $\sigma_0=R-\Rey/4$, é a taxa de crescimento absoluta, que se anula no limiar $R_c=\Rey/4$.}
+  \label{fig:planok}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \input{figs/dispersao_local.tex}
+  \caption{Relação de dispersão local $\sigma(k)=R-k^2/\Rey-\mathrm{i}k$ para $k$ real, no limiar
+    $R=R_c=\RcLocal$. A taxa de crescimento $\sigma_r$ é máxima em $k=0$; a fase
+    $\sigma_i=-k$ corresponde à
+  propagação que torna a instabilidade convectiva abaixo do limiar absoluto.}
+  \label{fig:disp}
+\end{figure}
+
+\section{Análise global: simulação numérica direta}
+
+No problema global, $A\neq 0$ e $L$ é finito. O estado-base $u_s = 1 + Ax$ não é mais homogêneo, e a
+equação completa é integrada no tempo por um método das linhas, perturbando o estado-base
+e acompanhando a energia da perturbação
+\begin{equation}\label{eq:energia}
+  E(t) = \int_0^L \bigl(u(x,t) - f(x)\bigr)^2\,\mathrm{d}x .
+\end{equation}
+A integração temporal é feita pela função
+\wlinline{SimulateBurgers}, que discretiza a derivada espacial em uma malha (cerca de $6L$ pontos) e
+entrega o sistema de equações diferenciais ordinárias resultante a \wlinline{NDSolve} com o método
+\wlinline{"MethodOfLines"}, impondo as condições de contorno~\eqref{eq:burgers-bc}, de
+Dirichlet $u(0,t)=1$ e de Neumann
+$\partial_x u(L,t)=A$. O resultado é a solução interpolada $u(x,t)$. A energia da
+perturbação em cada
+instante é calculada por \wlinline{EnergyNorm}, que integra $(u-f)^2$ em $x$ com
+\wlinline{NIntegrate}. A
+condição inicial é o próprio estado-base somado a uma gaussiana de pequena amplitude.
+
+\begin{wl}
+  SimulateBurgers[{re_, r_, a_}, {l_, n_}, {u0_, t_}] := Module[{u, x, tt, f},
+    f[xx_] := 1 + a xx;
+    (* integra no tempo por metodo das linhas *)
+    NDSolveValue[{
+        D[u[x, tt], tt] + u[x, tt] D[u[x, tt], x] ==
+        (1/re) D[u[x, tt], {x, 2}] + r (u[x, tt] - f[x]) + a f[x],
+        u[0, tt] == 1, Derivative[1, 0][u][l, tt] == a,
+      u[x, 0] == u0[x]},
+      u, {x, 0, l}, {tt, 0, t},
+      Method -> {"MethodOfLines",
+        "SpatialDiscretization" -> {"TensorProductGrid",
+  "MinPoints" -> n, "MaxPoints" -> n}}]];
+
+  EnergyNorm[sol_, {a_, l_}, t_] := NIntegrate[(sol[x, t] - (1 + a x))^2, {x, 0, l}];
+
+  (* estado-base + gaussiana de pequena amplitude *)
+  perturbedIC[a_, lL_] := Function[xx,
+  1 + a xx + amplitudeIC Exp[-(xx - icCenterFraction lL)^2]];
+\end{wl}
+
+\noindent
+A Figura~\ref{fig:dns} mostra os dois regimes da razão $E(t)/E(0)$ construída a partir
+de~\eqref{eq:energia}. Abaixo do limiar global, a energia primeiro cresce, porque a
+perturbação é amplificada, mas em seguida decai, porque a perturbação é arrastada para
+fora do domínio pela advecção: é a assinatura da instabilidade convectiva em domínio
+finito. Acima do limiar, a energia cresce sem cessar, sinal de instabilidade
+global.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/dns_energia.tex}
+  \caption{Energia da perturbação $E(t)/E(0)$ (escala logarítmica) da DNS, abaixo e acima
+    do limiar global
+    ($A=\Adns$). Abaixo, a perturbação cresce transitoriamente e depois é varrida para
+    fora do domínio;
+  acima, cresce de forma sustentada.}
+  \label{fig:dns}
+\end{figure}
+
+Varrendo $R$ para cada par $(A,L)$, localiza-se o limiar global $R_c$ como o valor a
+partir do qual a
+energia passa a crescer assintoticamente. O critério é o sinal da taxa de crescimento da
+energia no regime
+final da simulação, definido pela função \wlinline{energyRate}: ela mede a energia em
+dois instantes na
+janela assintótica e devolve $\log(E_2/E_1)$ dividido pelo intervalo, de modo que um
+valor positivo indica
+crescimento sustentado e, portanto, instabilidade global (um eventual \emph{blow-up}
+  numérico é tratado
+como instável). Como essa taxa muda de sinal exatamente uma vez ao se aumentar $R$, o
+limiar é encontrado
+por bisseção sobre esse sinal, na função \wlinline{globalRc}, partindo de um intervalo
+comum amplo que não
+embute o valor-alvo $\Rey/4$.
+
+\begin{wl}
+  (* sinal da taxa de crescimento da energia no regime final *)
+  energyRate[r_, a_, lL_, tf_] := Module[{ic, sol, e1, e2},
+    ic = perturbedIC[a, lL];
+    sol = Quiet @ Check[SimulateBurgers[{reV, r, a}, {lL, dnsPoints[lL]}, {ic, tf}], $Failed];
+    If[sol === $Failed, 1.,
+      e1 = EnergyNorm[sol, {a, lL}, initialWindowFraction tf];
+      e2 = EnergyNorm[sol, {a, lL}, tf];
+      If[! NumericQ[e2] || e2 > energyBlowupLimit, 1.,
+  Log[e2/e1]/((1 - initialWindowFraction) tf)]]];
+
+  (* limiar global por bissecao no sinal da taxa *)
+  globalRc[a_, lL_, tf_] := Module[{lo = globalBracket[[1]], hi = globalBracket[[2]], mid},
+    Do[
+      mid = (lo + hi)/2;
+      If[energyRate[mid, a, lL, tf] > 0, hi = mid, lo = mid],
+    {nBisectGlobal}];
+  (lo + hi)/2];
+\end{wl}
+
+\noindent
+A Figura~\ref{fig:conv} apresenta $R_c$ global em função de $A$, com $L$ crescente à
+medida que $A$ diminui;
+cada par $(A,L)$ fornece um limiar global por meio de \wlinline{globalRc}. O limiar
+global decresce e se
+aproxima do limiar local absoluto $\Rey/4 = \RcLocal$: à medida que a não homogeneidade
+$A$ desaparece e o
+domínio se alonga, o problema global reproduz o local, exatamente como prevê a teoria
+\cite{barletta2017,huerre1990}.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/Rc_global_vs_local.tex}
+  \caption{Limiar global de instabilidade $R_c$ em função de $A$ (com $L$ crescente). À medida que
+    $A\to 0$ e $L\to\infty$, $R_c$ global converge ao limiar local absoluto
+    $\Rey/4=\RcLocal$ (linha de
+  referência).}
+  \label{fig:conv}
+\end{figure}
+
+\section{Discussão}
+
+A comparação entre as duas descrições esclarece o significado de cada uma. A análise local, barata e
+analítica, fornece dois limiares: o convectivo, em $R=0$, abaixo do qual nem sequer há
+amplificação, e o
+absoluto, em $R=\Rey/4=\RcLocal$, acima do qual a instabilidade deixa de ser arrastada. A
+análise global,
+mais cara e numérica, fornece o limiar efetivo de um domínio finito, que depende de $A$ e de $L$. O
+resultado central é que esses dois pontos de vista se reconciliam no limite apropriado: o
+limiar global
+converge ao limiar absoluto local quando a não homogeneidade desaparece e o domínio cresce.
+
+A distinção entre instabilidade convectiva e absoluta tem um significado físico direto.
+Uma instabilidade
+convectiva comporta-se como um
+amplificador de ruído: uma perturbação imposta cresce em amplitude, mas é advectada para
+fora da região
+onde nasceu, de modo que, passado o transiente, o ponto de injeção retorna ao repouso. Um escoamento
+nesse regime é sensível a forçamento externo de baixa amplitude e responde reproduzindo e
+amplificando o
+ruído que recebe, sem dinâmica própria; cessado o forçamento, o sistema volta ao estado-base. Uma
+instabilidade absoluta, ao contrário, comporta-se como um oscilador auto-excitável: a perturbação se
+espalha em ambos os sentidos, inclusive a montante, e cresce no próprio lugar,
+sustentando uma dinâmica
+intrínseca que independe de qualquer forçamento contínuo. Esses dois comportamentos são
+os dois retratos
+canônicos das instabilidades locais em escoamentos abertos \cite{huerre1990}, e
+correspondem, nas figuras,
+ao rastro inclinado que deriva e abandona a origem (à esquerda) frente ao cone que se abre nos dois
+sentidos (à direita). A fronteira entre os dois regimes é exatamente o ponto de sela da relação de
+dispersão, $\partial\sigma/\partial k=0$, isto é, o número de onda no qual a velocidade
+de grupo se anula:
+a perturbação deixa de ser arrastada e passa a crescer em um ponto fixo do espaço. Para o
+presente modelo
+essa fronteira é a forma fechada $R_c=\Rey/4=\RcLocal$, valor que serve de banco de prova
+analítico para a
+transição \cite{barletta2017} e que reaparece como limite do limiar global no parágrafo anterior.
+
+Na prática, em um escoamento que evolui no espaço, a instabilidade absoluta local é o critério
+que antecipa a instabilidade global. Quando o escoamento é apenas convectivamente
+instável, um domínio
+finito pode permanecer globalmente estável, pois as perturbações são varridas para fora antes de
+realimentar o sistema. É essa diferença, evidenciada pela análise do modelo de Burgers
+modificado, que distingue a estabilidade local da global em escoamentos abertos \cite{huerre1990}.
+
+\section*{Disponibilidade do código}
+Todo o código em Wolfram Language que gera os resultados e as figuras deste relatório está
+disponível em \url{https://github.com/gpbraun/tce11125}, na pasta \texttt{hw3-local-vs-global}.
+
+\printbibliography
+\end{document}

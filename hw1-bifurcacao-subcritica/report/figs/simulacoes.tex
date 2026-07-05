@@ -1,0 +1,54 @@
+% Linear x Nao-linear: trajetorias NDSolve (.dat) + aprox. linear (macros) por painel.
+\begin{tikzpicture}
+  \begin{groupplot}[
+      group style={group size=2 by 2, horizontal sep=1.3cm, vertical sep=1.7cm},
+    tcepanel, width=7.2cm, xlabel={$t$}, ylabel={$x(t)$}, samples=100]
+    % --- Painel 1: alpha = -1.5 (decai a 0) ---
+    \nextgroupplot[title={$\alpha=-1.5$ (decai a 0)},
+    xmin=0, xmax=\tfUm, ymin=-1, ymax=1, domain=0:\tfUm]
+    \draw[refline] (axis cs:0,0) -- (axis cs:\tfUm,0);
+    \addplot[curva,paletaA] table[x=t,y=nl1] {../results/sim-Um.dat};
+    \addplot[curva,paletaB] table[x=t,y=nl2] {../results/sim-Um.dat};
+    \addplot[curva,paletaC] table[x=t,y=nl3] {../results/sim-Um.dat};
+    \addplot[curva,paletaD] table[x=t,y=nl4] {../results/sim-Um.dat};
+    \addplot[linear]{\linUmA}; \addplot[linear]{\linUmB};
+    \addplot[linear]{\linUmC}; \addplot[linear]{\linUmD};
+    % --- Painel 2: alpha = -0.25 (limiar do edge) ---
+    \nextgroupplot[title={$\alpha=-0.25$ (limiar do edge)},
+    xmin=0, xmax=\tfDois, ymin=-1.6, ymax=1.6, domain=0:\tfDois]
+    \draw[refline] (axis cs:0,\xEdge) -- (axis cs:\tfDois,\xEdge);
+    \draw[refline] (axis cs:0,-\xEdge) -- (axis cs:\tfDois,-\xEdge);
+    \draw[refline] (axis cs:0,\xExternoVal) -- (axis cs:\tfDois,\xExternoVal);
+    \draw[refline] (axis cs:0,-\xExternoVal) -- (axis cs:\tfDois,-\xExternoVal);
+    \addplot[curva,paletaA] table[x=t,y=nl1] {../results/sim-Dois.dat};
+    \addplot[curva,paletaB] table[x=t,y=nl2] {../results/sim-Dois.dat};
+    \addplot[curva,paletaC] table[x=t,y=nl3] {../results/sim-Dois.dat};
+    \addplot[curva,paletaD] table[x=t,y=nl4] {../results/sim-Dois.dat};
+    \addplot[linear]{\linDoisA}; \addplot[linear]{\linDoisB};
+    \addplot[linear]{\linDoisC}; \addplot[linear]{\linDoisD};
+    \node[CorRef, font=\scriptsize, anchor=south] at (axis cs:11,\xEdge) {edge};
+    \node[CorRef, font=\scriptsize, anchor=east] at (axis cs:14.5,1.5) {ramo externo};
+    % --- Painel 3: alpha = -0.25 (perturba o externo) ---
+    \nextgroupplot[title={$\alpha=-0.25$ (perturba o externo)},
+    xmin=0, xmax=\tfTres, ymin=1.0, ymax=1.7, domain=0:\tfTres]
+    \draw[refline] (axis cs:0,\xExternoVal) -- (axis cs:\tfTres,\xExternoVal);
+    \addplot[curva,paletaA] table[x=t,y=nl1] {../results/sim-Tres.dat};
+    \addplot[curva,paletaB] table[x=t,y=nl2] {../results/sim-Tres.dat};
+    \addplot[curva,paletaC] table[x=t,y=nl3] {../results/sim-Tres.dat};
+    \addplot[curva,paletaD] table[x=t,y=nl4] {../results/sim-Tres.dat};
+    \addplot[linear]{\linTresA}; \addplot[linear]{\linTresB};
+    \addplot[linear]{\linTresC}; \addplot[linear]{\linTresD};
+    \node[CorRef, font=\scriptsize, anchor=south] at (axis cs:2,1.52) {ramo externo};
+    % --- Painel 4: alpha = 0.25 (trivial instavel) ---
+    \nextgroupplot[title={$\alpha=0.25$ (trivial instavel)},
+    xmin=0, xmax=\tfQuatro, ymin=-1.9, ymax=1.9, domain=0:\tfQuatro]
+    \draw[refline] (axis cs:0,0) -- (axis cs:\tfQuatro,0);
+    \addplot[curva,paletaA] table[x=t,y=nl1] {../results/sim-Quatro.dat};
+    \addplot[curva,paletaB] table[x=t,y=nl2] {../results/sim-Quatro.dat};
+    \addplot[curva,paletaC] table[x=t,y=nl3] {../results/sim-Quatro.dat};
+    \addplot[curva,paletaD] table[x=t,y=nl4] {../results/sim-Quatro.dat};
+    \addplot[linear]{\linQuatroA}; \addplot[linear]{\linQuatroB};
+    \addplot[linear]{\linQuatroC}; \addplot[linear]{\linQuatroD};
+    \node[CorRef, font=\scriptsize, anchor=south] at (axis cs:13,0) {trivial instavel};
+  \end{groupplot}
+\end{tikzpicture}

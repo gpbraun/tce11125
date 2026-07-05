@@ -1,0 +1,12 @@
+% Validacao: espectro de Orr-Sommerfeld do Poiseuille no ponto critico (c_r vs c_i).
+\begin{tikzpicture}
+  \begin{axis}[tceaxis,
+      xlabel={$c_r$}, ylabel={$c_i$},
+    xmin=0, xmax=1, ymin=-1, ymax=0.08]
+    \draw[refline] (axis cs:0,0) -- (axis cs:1,0);
+    \addplot[ptinstavel] table[x=cr,y=ci] {../results/espectro_poiseuille.dat};
+    \addplot[ptestavel] coordinates {(\cRval,0)};
+    \addlegendentry{espectro}
+    \addlegendentry{modo marginal}
+  \end{axis}
+\end{tikzpicture}

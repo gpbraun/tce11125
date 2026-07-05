@@ -1,0 +1,13 @@
+% Analise modal: autovalor (quadruplo) lambda = -1/R vs R -> estabilidade assintotica.
+\begin{tikzpicture}
+  \begin{axis}[tceaxis, width=10.2cm,
+      xlabel={$R$}, ylabel={$\mathrm{Re}\,\lambda$},
+      xmin=0, xmax=220, ymin=-0.105, ymax=0.012,
+    domain=10:220, samples=200]
+    \draw[refline] (axis cs:0,0) -- (axis cs:220,0);
+    \addplot[estavel]{\espectroLambda};
+    \addlegendentry{$\lambda = -1/R$ (quadruplo)}
+    \node[anchor=north east, font=\small, CorRef]
+    at (axis cs:215,-0.018) {$\mathrm{Re}\,\lambda<0\ \forall R$ (estavel)};
+  \end{axis}
+\end{tikzpicture}

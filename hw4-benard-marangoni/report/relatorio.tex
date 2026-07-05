@@ -1,0 +1,457 @@
+\documentclass{tcerelatorio}
+\addbibresource{../../reports/referencias.bib}
+
+\input{../results/hw4-macros.tex}
+
+\title{Convecção de Bénard-Marangoni}
+\author{Gabriel Braun}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Formulação do problema}
+
+Quando um filme de fluido com uma superfície livre é aquecido por baixo, dois mecanismos podem
+desencadear convecção. O primeiro é o empuxo: o fluido quente, menos denso, tende a subir, como na
+convecção de Rayleigh-Bénard. O segundo é o efeito Marangoni: a tensão superficial depende da
+temperatura, e gradientes de temperatura ao longo da superfície geram tensões tangenciais que põem o
+fluido em movimento. Em filmes finos predomina o efeito Marangoni; em camadas espessas, o empuxo. O
+objetivo aqui é quantificar como esses dois mecanismos se combinam, isto é, como o
+empuxo, medido pelo
+número de Rayleigh $\Ra$, altera o limiar de instabilidade de Marangoni, medido pelo
+número de Marangoni
+crítico $\Ma_c$.
+
+\begin{problema}\label{prob:bm}
+  Considere o problema de convecção natural de Marangoni, porém com o balanço de
+  quantidade de movimento,
+  na forma adimensional, dado por
+  \begin{equation}\label{eq:bm-momento}
+    \frac{1}{\Pra}\,\frac{\D \mathbf{u}}{\D t}
+    = -\nabla P + \nabla^{2}\mathbf{u} + \Ra\,T\,\hat{\mathbf{e}}_z ,
+  \end{equation}
+  ou seja, incluindo agora o efeito da gravidade modelado pelo número de Rayleigh
+  ($\Ra$). Avalie o efeito
+  desse parâmetro sobre o número de Marangoni ($\Ma$) crítico. Alguns pontos importantes:
+  \begin{itemize}
+    \item assuma que todas as perturbações são estacionárias ($\mathrm{Re}[\omega] = 0$)
+      na análise de
+      estabilidade marginal ($\mathrm{Im}[\omega] = 0$);
+    \item deduza um problema de autovalor diferencial na forma de uma única equação
+      diferencial ordinária
+      para a perturbação de temperatura;
+    \item encontre a solução analítica geral dessa equação e derive a relação de
+      dispersão garantindo que
+      todas as suas constantes sejam nulas.
+  \end{itemize}
+\end{problema}
+
+O estado-base é condutivo e em repouso, com um perfil linear de temperatura cujo
+gradiente vertical é
+constante. Perturba-se esse estado e retém-se a parte linear. Pela hipótese de troca de
+estabilidades, a
+instabilidade surge de forma estacionária, de modo que se impõe taxa de crescimento nula na análise
+marginal \cite{nield1964}.
+
+\section{Redução a uma equação diferencial ordinária}
+
+Em modos normais com número de onda horizontal $k$ e taxa de crescimento nula, as
+equações linearizadas
+de quantidade de movimento e energia reduzem-se a um sistema acoplado para a amplitude da velocidade
+vertical $\hat w(z)$ e da temperatura $\hat\theta(z)$,
+\[
+  (\D^2 - k^2)^2\,\hat w = \Ra\,k^2\,\hat\theta, \qquad
+  (\D^2 - k^2)\,\hat\theta = -\hat w,
+\]
+em que $\D = \mathrm{d}/\mathrm{d}z$. Eliminando $\hat w$ pela segunda equação,
+$\hat w = -(\D^2-k^2)\hat\theta$, obtém-se uma única equação diferencial ordinária de
+sexta ordem para a temperatura,
+\begin{equation}\label{eq:ode}
+  \eqODE ,
+\end{equation}
+em que $\theta = \hat\theta(z)$ é a amplitude da perturbação de temperatura, o mesmo campo $T$ que
+aparece no balanço de quantidade de movimento~\eqref{eq:bm-momento} do estado perturbado. A obtenção
+de~\eqref{eq:ode} reproduz, com o aparato simbólico, o pipeline padrão de análise de
+modos normais: as
+equações de governo são escritas como igualdades simbólicas, o campo é expandido em estado-base mais
+perturbação ($\hat\theta\to\theta_b+\varepsilon\,\hat\theta$), e a ordem linear é isolada por
+\texttt{Series} seguido de \texttt{Coefficient[$\cdot$,$\varepsilon$,1]}. A substituição
+$\hat w = -(\D^2-k^2)\hat\theta$ é uma regra de reescrita (\texttt{/.}) que
+injeta a equação de
+energia na de quantidade de movimento, depois colapsada com \texttt{Collect}.
+
+Sua solução geral é uma combinação de seis exponenciais, $\hat\theta = \sum_{i=1}^{6}
+c_i\,e^{\lambda_i z}$.
+Substituindo $\hat\theta = e^{\lambda z}$ na equação diferencial, cada derivada segunda
+traz um fator
+$\lambda^2$ e o operador $(\D^2-k^2)$ vira $(\lambda^2-k^2)$, de modo que os expoentes
+característicos
+$\lambda_i$ são as raízes da equação característica
+\begin{equation}\label{eq:char}
+  \eqChar .
+\end{equation}
+As seis raízes $\lambda$ de~\eqref{eq:char} saem por uma única chamada a \texttt{NSolve}. Em
+$\Ra=0$ o lado
+direito se anula e as raízes degeneram, o que muda a forma da base. Na prática,
+introduz-se o auxiliar
+$\mu=\lambda^2-k^2$,
+resolve-se $\mu^3 = -\Ra\,k^2$ (três raízes cúbicas) e recupera-se cada $\lambda$ por
+$\lambda = \pm\sqrt{k^2+\mu}$, totalizando as seis exponenciais que formam a base. Na
+ausência de empuxo
+($\Ra = 0$) as seis raízes degeneram em $\lambda = \pm k$, cada uma tripla; nesse caso a base de
+exponenciais perde posto e a solução geral passa a conter os fatores polinomiais $z$ e
+$z^2$, ramo que o
+código trata à parte, fornecendo diretamente $\{e^{kz},\,z\,e^{kz},\,z^2
+e^{kz}\}$ e os três
+homólogos com $-k$.
+
+\begin{wl}
+  (* Ra=0: raizes triplas -> base com fatores polinomiais *)
+  basisFns[ra_, k_] := If[ra == 0,
+    {Exp[k z], z Exp[k z], z^2 Exp[k z], Exp[-k z], z Exp[-k z], z^2 Exp[-k z]},
+    Module[{mus},
+      (* mu = lambda^2 - k^2: tres raizes cubicas de -Ra k^2 *)
+      mus = mu /. NSolve[mu^3 == -ra k^2, mu];
+  Exp[# z] & /@ Flatten[{Sqrt[k^2 + #], -Sqrt[k^2 + #]} & /@ mus]]]
+\end{wl}
+
+As seis constantes $c_i$ são fixadas pelas seis condições de contorno. Na parede inferior rígida
+($z=0$): impermeabilidade $\hat w = 0$, não deslizamento $\D\hat w = 0$ e temperatura prescrita
+$\hat\theta = 0$. Na interface livre ($z=1$): ausência de penetração $\hat w = 0$, o
+balanço de tensão
+tangencial de Marangoni, $\D^2\hat w + k^2\Ma\,\hat\theta = 0$, e a condição térmica de Biot,
+$\D\hat\theta + \mathrm{Bi}\,\hat\theta = 0$ \cite{pearson1958,nepomnyashchy2007}. Escrevendo cada
+condição em termos de $\hat\theta$ (via $\hat w = -(\D^2-k^2)\hat\theta$) e substituindo
+a solução geral,
+obtém-se um sistema linear homogêneo $\mathsf{M}(\Ma,\Ra,k)\,\mathbf{c} = \mathbf{0}$.
+
+A montagem da matriz $\mathsf{M}$ segue diretamente dessa tradução. Define-se o operador
+$\mathcal{L}[f]=(\D^2-k^2)f$, com o qual $\hat w=-\mathcal{L}[\hat\theta]$. Cada uma das
+seis condições
+de contorno vira então uma linha avaliada na função-base correspondente: na parede ($z=0$),
+$\hat\theta=0$ é $f$, $\hat w=0$ é $\mathcal{L}[f]$ e $\D\hat w=0$ é $\D\mathcal{L}[f]$;
+na interface
+($z=1$), $\hat w=0$ é $\mathcal{L}[f]$, a condição de Marangoni $\D^2\hat w +
+k^2\Ma\,\hat\theta=0$ vira
+$\D^2\mathcal{L}[f] - k^2\Ma\,f$ e a de Biot é $\D f + \mathrm{Bi}\,f$. Aplicando essas
+seis linhas a
+cada uma das seis funções-base e transpondo, monta-se a matriz $6\times6$.
+
+\begin{wl}
+  bmMatrix[ra_, k_, bi_, m_] := Module[{base, lop, row},
+    base = basisFns[ra, k];
+    (* operador L = D^2 - k^2, com w = -L[theta] *)
+    lop[f_] := D[f, {z, 2}] - k^2 f;
+    (* 6 condicoes de contorno: 3 na parede (z=0), 3 na interface (z=1) *)
+    row[f_] := {f /. z -> 0, lop[f] /. z -> 0, D[lop[f], z] /. z -> 0,
+      lop[f] /. z -> 1, (D[lop[f], {z, 2}] - k^2 m f) /. z -> 1,
+    (D[f, z] + bi f) /. z -> 1};
+  Transpose[row /@ base]]
+\end{wl}
+
+A solução não-trivial do sistema homogêneo exige determinante nulo, o que constitui a relação de
+dispersão,
+\begin{equation}\label{eq:disp}
+  \eqDisp ,
+\end{equation}
+com $\mathcal{D}(\Ma,\Ra,k)=\det\mathsf{M}(\Ma,\Ra,k)$. Como o número de Marangoni aparece
+linearmente em uma única condição (a de Marangoni), o determinante de~\eqref{eq:disp} é
+um polinômio de primeiro grau em $\Ma$, e a relação de dispersão pode ser resolvida
+explicitamente para
+$\Ma(k)$ por uma única chamada a \texttt{Solve} sobre $\det\mathsf{M}=0$. Toma-se a parte real para
+descartar o ruído numérico residual de uma raiz que é, por construção, real.
+\begin{wl}
+  (* det M = 0 resolvido para Ma (linear) *)
+  marginalMa[ra_, k_, bi_] :=
+  Re[ma /. Solve[Det[bmMatrix[ra, k, bi, ma]] == 0, ma][[1]]]
+\end{wl}
+
+\section{Validação e o efeito do empuxo}
+
+Para cada $\Ra$, o número de Marangoni crítico é o mínimo da curva marginal $\Ma(k)$, e o
+número de onda
+crítico $k_c$ é o ponto onde esse mínimo ocorre. Em termos computacionais, a relação
+$\D\Ma/\D k = 0$ é resolvida por uma minimização direta de $\Ma(k)$ no número de onda, via
+\texttt{NMinimize} num intervalo $1 < k < 3{,}5$; o valor mínimo é $\Ma_c$ e o minimizador é $k_c$.
+Varrendo $\Ra$ de $0$ a $600$, obtêm-se as curvas $\Ma_c(\Ra)$ e $k_c(\Ra)$ da Figura~\ref{fig:mac}.
+\begin{wl}
+  (* minimo de Ma(k): valor = Ma_c, minimizador = k_c *)
+  criticalMa[ra_, bi_] := Module[{r},
+    r = NMinimize[{marginalMa[ra, k, bi], 1.0 < k < 3.5}, k];
+  {r[[1]], k /. r[[2]]}]
+\end{wl}
+Na ausência de empuxo e de troca de calor pela superfície
+($\Ra = 0$, $\mathrm{Bi} = 0$), recupera-se o resultado clássico de Pearson,
+\[
+  \Ma_c = \MaC0, \qquad k_c = \kC0,
+\]
+em concordância com o valor de referência $\Ma_c \approx 79{,}6$, $k_c \approx 1{,}99$
+\cite{pearson1958}.
+A Figura~\ref{fig:marginal} mostra as curvas marginais $\Ma(k)$ para vários valores de
+$\Ra$: à medida que
+o empuxo aumenta, a curva inteira desce, e com ela o seu mínimo. A Figura~\ref{fig:mac}
+resume o efeito,
+apresentando $\Ma_c$ e $k_c$ em função de $\Ra$. O número de Marangoni crítico decresce
+quase linearmente com o número de Rayleigh, caindo de $\Ma_c=\MaC0$ em $\Ra=0$ para
+$\Ma_c=\MaCquinhentos$ em $\Ra=500$: os dois mecanismos cooperam, e parte da energia
+necessária para desencadear a convecção passa a
+ser fornecida pelo empuxo, reduzindo a contribuição exigida da tensão superficial \cite{nield1964}.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/marginal.tex}
+  \caption{Curvas de estabilidade marginal $\Ma(k)$ para $\Ra = 0,\ 300,\ 600$ (com
+    $\mathrm{Bi}=0$).
+    O mínimo de cada curva é o número de Marangoni crítico; ele desce à medida que o empuxo aumenta,
+  evidenciando o efeito desestabilizador da gravidade.}
+  \label{fig:marginal}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \input{figs/ma_c_vs_ra.tex}
+  \caption{Esquerda: número de Marangoni crítico $\Ma_c$ em função do número de Rayleigh
+    $\Ra$; o ponto
+    cheio assinala o resultado de Pearson em $\Ra=0$. Direita: número de onda crítico
+    $k_c$, que cresce
+  ligeiramente com $\Ra$ à medida que o padrão convectivo se ajusta.}
+  \label{fig:mac}
+\end{figure}
+
+Os dois mecanismos desestabilizadores podem ser vistos em conjunto na fronteira de
+estabilidade do plano
+$(\Ra,\Ma)$, mostrada na Figura~\ref{fig:fronteira}. A curva marginal $\Ma_c(\Ra)$, computada como o
+mínimo da relação de dispersão para cada $\Ra$, parte do limite de Marangoni puro ($\Ra=0$,
+$\Ma_c=\MaC0$, valor de Pearson \cite{pearson1958}) e desce quase em linha reta até
+anular-se em $\Ma=0$.
+Nesse ponto extremo a tensão superficial não contribui e resta apenas o empuxo:
+recupera-se a convecção
+de Rayleigh-Bénard desta configuração (fundo rígido condutor, superfície livre isolante,
+$\mathrm{Bi}=0$),
+cujo limiar é o número de Rayleigh crítico $\Ra_c=\raCzero$ \cite{chandrasekhar1981}. Empuxo e
+termocapilaridade são, portanto, dois mecanismos desestabilizadores que se reforçam:
+qualquer um deles,
+isoladamente, já aproxima o sistema do limiar, e quando atuam juntos cada um precisa
+contribuir menos. A
+fronteira é tão próxima de uma reta que a relação linear de Nield \cite{nield1964},
+$\Ra/\Ra_c + \Ma/\Ma_c = 1$, a aproxima muito bem; a proximidade entre a curva computada
+e essa reta,
+visível na figura, valida a superposição aproximada dos dois mecanismos, e o pequeno
+afastamento entre
+ambas mede onde o acoplamento foge da linearidade.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/fronteira.tex}
+  \caption{Fronteira de estabilidade no plano $(\Ra,\Ma)$: abaixo da curva o repouso
+    condutivo é estável,
+    acima instala-se a convecção. Os marcadores ligam a fronteira marginal computada
+    $\Ma_c(\Ra)$ (zero do
+    determinante $6\times6$), que vai do limite de Marangoni puro ($\Ra=0$,
+    $\Ma_c=\MaC0$) ao de empuxo
+    puro ($\Ma=0$, $\Ra_c=\raCzero$, Rayleigh-Bénard). A reta cinza é a aproximação linear de Nield,
+    $\Ra/\Ra_c+\Ma/\Ma_c=1$; sua proximidade da curva mede o quanto o acoplamento
+    empuxo-termocapilaridade
+  segue a simples superposição dos dois mecanismos.}
+  \label{fig:fronteira}
+\end{figure}
+
+A relação de dispersão pode ser visualizada por inteiro no plano $(k,\Ma)$. A
+Figura~\ref{fig:dispmapa}
+mostra o determinante $\mathcal{D}(k,\Ma)$ da relação de dispersão (para $\Ra=0$), normalizado para
+realçar a mudança de sinal. Esse mapa é obtido avaliando $\det\mathsf{M}(\Ra=0,k,\Ma)$ em
+uma grade de
+pares $(k,\Ma)$ e normalizando cada coluna pelo máximo do seu módulo, de modo que o
+contorno-zero não
+dependa da escala absoluta do determinante. O contorno em que $\mathcal{D}=0$ separa a
+região estável da
+instável e coincide exatamente com a
+curva marginal $\Ma(k)$ obtida acima: para $\Ma$ acima dessa fronteira o estado-base condutivo é
+instável, abaixo dela é estável.
+
+\begin{figure}[H]
+  \centering
+  \input{figs/disp_mapa.tex}
+  \caption{Mapa da relação de dispersão: determinante $\mathcal{D}(k,\Ma)$ normalizado no
+    plano $(k,\Ma)$
+    para $\Ra=0$. O contorno $\mathcal{D}=0$ (linha preta) é a curva de estabilidade
+    marginal $\Ma(k)$; ele
+  separa a região instável (acima) da estável (abaixo).}
+  \label{fig:dispmapa}
+\end{figure}
+
+A solução analítica foi confirmada por um método numérico independente: a mesma equação
+diferencial e suas
+seis condições de contorno foram discretizadas por colocação de Chebyshev, resolvendo-se o problema
+espectralmente. Constrói-se a matriz de diferenciação de Chebyshev (\texttt{ChebyshevDiffMatrix}) e
+reescala-se do intervalo de referência para $z\in[0,1]$ (\texttt{MapDomain}); a partir
+dela montam-se os
+operadores discretos $\mathcal{L}=\mathsf{D}^2-k^2\mathsf{I}$ e o operador da equação única
+$\mathcal{L}^3 + \Ra\,k^2\mathsf{I}$. As seis condições de contorno são impostas por
+substituição das
+linhas correspondentes da matriz (as três primeiras na parede, as três últimas na interface). Como o
+número de Marangoni entra linearmente, o $\Ma$ marginal sai de uma combinação de dois
+determinantes,
+$\Ma(k) = -\det\mathsf{A}(0)/[\det\mathsf{A}(1)-\det\mathsf{A}(0)]$, sem precisar de
+busca de raiz. Por
+ser um problema espectral rígido, as entradas são promovidas a precisão de trinta dígitos
+(\texttt{SetPrecision}), o que estabiliza o determinante. As duas abordagens concordam em todo o
+intervalo estudado, com erro relativo máximo de $\crossErro$, o que confirma tanto a
+redução à equação
+única quanto a relação de dispersão. A função \texttt{ChebyshevDiffMatrix[$n$]} devolve os pontos de
+colocação e a matriz de diferenciação $\mathsf{D}$ no intervalo de referência, e
+\texttt{MapDomain} a
+reescala para $z\in[0,1]$; sobre elas se monta o operador de volume
+$\mathsf{A}=\mathcal{L}^3+\Ra\,k^2\mathsf{I}$
+e se substituem as seis linhas de contorno antes de tomar o determinante.
+\begin{wl}
+  chebMa[ra_, k_, bi_, nn_] := Module[
+    {pts, dd, id, l2, abulk, e1, eN, detAt},
+    {pts, dd} = MapDomain[Sequence @@ ChebyshevDiffMatrix[nn], {0, 1}];
+    id = IdentityMatrix[nn + 1];
+    l2 = dd . dd - k^2 id;
+    (* operador de volume: L^3 + Ra k^2 I *)
+    abulk = l2 . l2 . l2 + ra k^2 id;
+    e1 = UnitVector[nn + 1, 1];
+    eN = UnitVector[nn + 1, nn + 1];
+    (* substitui as 6 linhas de contorno (3 parede, 3 interface) *)
+    detAt[m_] := Module[{a = abulk},
+      a[[1]] = l2[[1]]; a[[2]] = (dd . dd . l2)[[1]] - k^2 m e1; a[[3]] = dd[[1]] + bi e1;
+      a[[nn + 1]] = eN; a[[nn]] = l2[[nn + 1]]; a[[nn - 1]] = (dd . l2)[[nn + 1]];
+    Det[a]];
+  -detAt[0]/(detAt[1] - detAt[0])]
+\end{wl}
+
+Uma segunda verificação independente ataca o limite puramente gravitacional ($\Ma=0$),
+que é a convecção
+de Rayleigh-Bénard. Projetando as equações acopladas de velocidade e temperatura em funções de
+Chandrasekhar, o procedimento clássico para esse problema, e refinando o número de termos
+$N_t$, o número
+de Rayleigh crítico do caso de duas paredes rígidas converge ao valor de Chandrasekhar,
+$\Ra_c=\raGalerkin$, próximo de $1707{,}76$, como mostra a Figura~\ref{fig:galerkin}. A
+implementação
+usa a biblioteca de Galerkin: \texttt{ChandrasekharFunctions[$N_t$]} fornece as $N_t$ primeiras
+autofunções pares $C_m(z)$ (que satisfazem $C_m=C_m'=0$ nas paredes), a velocidade
+vertical é expandida
+nessa base e a temperatura em cossenos que se anulam nas paredes; os produtos internos entre as duas
+famílias são montados por \texttt{GalerkinMatrix} (via \texttt{NIntegrate}), e o menor
+número de Rayleigh
+positivo do problema algébrico acoplado resultante sai de \texttt{GalerkinEigenvalue}. As
+integrais que
+não dependem do número de onda são pré-computadas uma única vez, e a convergência é acompanhada por
+\texttt{NtConvergence}, que tabula $\Ra_c(N_t)$ até estabilizar. Em cada $N_t$, o número
+crítico resulta
+da minimização direta de $\Ra(k)$ em relação ao número de onda $k$ (de novo por
+\texttt{NMinimize}), que
+é a forma do princípio da troca de estabilidades neste problema estacionário, dispensando o ajuste
+racional intermediário. A concordância valida a metodologia de estabilidade marginal por um terceiro
+caminho, complementando o determinante analítico e a colocação de Chebyshev
+\cite{chandrasekhar1981}.
+
+As três peças centrais dessa biblioteca são compactas. As autofunções de Chandrasekhar
+saem das raízes
+de $\tan(\lambda/2)+\tanh(\lambda/2)=0$; cada produto interno é uma integral $M_{ij}=\int \psi_i\,
+\mathcal{O}[\psi_j]\,\mathrm{d}z$; e o número de Rayleigh marginal é o menor autovalor
+positivo do par
+de matrizes acopladas.
+\begin{wl}
+  ChandrasekharFunctions[n_] := Module[{lambdas},
+    (* raizes de tan(lam/2) + tanh(lam/2) = 0 *)
+    lambdas = Table[
+    lam /. FindRoot[Tan[lam/2] + Tanh[lam/2] == 0, {lam, (2 m - 1/2) Pi}], {m, n}];
+    {(With[{l = #}, Function[z, Cosh[l z]/Cosh[l/2] - Cos[l z]/Cos[l/2]]]) & /@ lambdas,
+  lambdas}]
+
+  GalerkinMatrix[op_, baseI_, baseJ_, {z_, a_, b_}] :=
+  Table[NIntegrate[baseI[[i]] op[baseJ[[j]]], {z, a, b}],
+  {i, Length[baseI]}, {j, Length[baseJ]}]
+
+  (* menor autovalor positivo = Ra marginal *)
+  GalerkinEigenvalue[mProd_, mAcopl_, k_] :=
+  Min[Select[Re[-Eigenvalues[{mProd, mAcopl}]/k^2], # > 0 &]]
+\end{wl}
+
+\begin{figure}[H]
+  \centering
+  \input{figs/galerkin.tex}
+  \caption{Verificação cruzada por Galerkin em funções de Chandrasekhar: o número de
+    Rayleigh crítico do
+    problema rígido-rígido converge, com o número de termos $N_t$, ao valor clássico
+    $\Ra_c=1707{,}76$
+  (linha de referência), validando a abordagem espectral de estabilidade marginal.}
+  \label{fig:galerkin}
+\end{figure}
+
+\section{Autofunções}
+
+Resolvido o determinante no ponto crítico, o vetor nulo da matriz fornece as constantes
+$c_i$ e, com elas,
+as autofunções. Concretamente, avalia-se $\mathsf{M}$ no ponto crítico de Pearson ($\Ra=0$, $k=k_c$,
+$\Ma=\Ma_c$), extrai-se o vetor nulo com \texttt{NullSpace}, combina-se com as
+funções-base para obter
+$\hat\theta(z)=\mathbf{c}\cdot\text{base}$ e recupera-se a velocidade vertical por
+$\hat w=-(\D^2-k_c^2)\hat\theta$. Cada perfil é normalizado pelo seu máximo em módulo. A
+Figura~\ref{fig:autof} mostra a temperatura $\hat\theta(z)$ e a
+velocidade vertical $\hat w(z)$ ao longo da camada, no ponto crítico de Pearson. Ambas se anulam na
+parede inferior, como exigem as condições de contorno, e atingem amplitude máxima junto à interface
+livre, onde o mecanismo de Marangoni atua. A estrutura de uma única célula na vertical é
+a assinatura do
+modo crítico.
+\begin{wl}
+  (* vetor nulo de M no ponto critico -> constantes c_i *)
+  c  = NullSpace[N[bmMatrix[0, kc, 0, Mac]]][[1]];
+  th = c . base;
+  (* recupera w = -(D^2 - k^2) theta *)
+  w  = -(D[th, {z, 2}] - kc^2 th);
+\end{wl}
+
+\begin{figure}[H]
+  \centering
+  \input{figs/autofuncoes.tex}
+  \caption{Autofunções no ponto crítico de Pearson ($\Ra=0$): temperatura $\hat\theta(z)$
+    e velocidade
+    vertical $\hat w(z)$, normalizadas. As duas se anulam na parede ($z=0$) e crescem em
+    direção à interface
+  livre ($z=1$), onde o efeito Marangoni é máximo.}
+  \label{fig:autof}
+\end{figure}
+
+\section{Discussão}
+
+A análise mostrou como o empuxo e a tensão superficial cooperam na instauração da
+convecção em um filme
+com superfície livre. A redução a uma única equação diferencial ordinária, possível pela hipótese de
+perturbações estacionárias, levou a uma relação de dispersão analítica cujo mínimo
+fornece o número de
+Marangoni crítico. Esse limiar cai quase linearmente com o número de Rayleigh,
+de acordo com a
+relação aproximada $\Ra/\Ra_c + \Ma/\Ma_c \approx 1$ proposta por Nield \cite{nield1964}:
+cada mecanismo
+fornece uma fração da energia necessária, e quando atuam juntos a soma das frações atinge
+a unidade no
+limiar. A fronteira marginal no plano $(\Ra,\Ma)$ (Figura~\ref{fig:fronteira}) torna essa leitura
+explícita: ela liga os dois extremos físicos do problema, o de Marangoni puro ($\Ra=0$,
+$\Ma_c=\MaC0$) e
+o de empuxo puro ($\Ma=0$, $\Ra_c=\raCzero$), e o quanto a curva computada se cola à reta
+de Nield mede
+o grau em que os dois mecanismos atuam por simples superposição, sendo o pequeno
+afastamento a medida do
+acoplamento não-linear entre eles.
+
+O fato de o resultado analítico e o método espectral de Chebyshev coincidirem, com erro da ordem de
+$\crossErro$, dá confiança tanto na dedução simbólica quanto na implementação. A formulação por
+determinante tem ainda a vantagem de ser exata e de baixo custo, por explorar a
+linearidade do número de
+Marangoni na relação de dispersão. O caso puramente gravitacional ($\Ma = 0$) recupera,
+como limite, o
+problema de Rayleigh-Bénard com uma parede rígida e uma superfície livre, fechando a
+ponte entre os dois
+mecanismos de convecção natural \cite{chandrasekhar1981}.
+
+\section*{Disponibilidade do código}
+Todo o código em Wolfram Language que gera os resultados e as figuras deste relatório está
+disponível em \url{https://github.com/gpbraun/tce11125}, na pasta \texttt{hw4-benard-marangoni}.
+
+\printbibliography
+\end{document}

@@ -1,0 +1,18 @@
+% Taxa de crescimento sigma(alpha) por ramo — curvas analiticas (macros).
+\begin{tikzpicture}
+  \begin{axis}[tceaxis,
+      xlabel={$\alpha$}, ylabel={$\sigma = f'(x_s)$},
+      xmin=-1.2, xmax=0.5, ymin=-11, ymax=1.3,
+      domain=-1.2:0.5, samples=200,
+    legend style={font=\small}]
+    % linhas de referencia (alpha=-1, 0 ; sigma=0)
+    \draw[refline] (axis cs:-1,-11) -- (axis cs:-1,1.3);
+    \draw[refline] (axis cs:0,-11)  -- (axis cs:0,1.3);
+    \draw[refline] (axis cs:-1.2,0) -- (axis cs:0.5,0);
+    % ramos: trivial (sigma=x: estavel p/ alpha<0, instavel p/ alpha>0), externo, interno (edge)
+    \addplot[estavel,  domain=-1.2:0]{\sigTrivial}; \addlegendentry{$x_s=0$}
+    \addplot[instavel, domain=0:0.5, forget plot]{\sigTrivial};
+    \addplot[estavel,  domain=-1:0.5]{\sigExterno}; \addlegendentry{ramo externo}
+    \addplot[instavel, domain=-1:0]{\sigInterno};   \addlegendentry{ramo interno (edge)}
+  \end{axis}
+\end{tikzpicture}

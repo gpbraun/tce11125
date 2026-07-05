@@ -1,0 +1,13 @@
+% Autofuncoes no ponto critico de Pearson: temperatura theta(z) e velocidade vertical w(z).
+\begin{tikzpicture}
+  \begin{axis}[tceaxis,
+      xlabel={$z$}, ylabel={amplitude (normalizada)},
+    xmin=0, xmax=1, ymin=-1.1, ymax=1.1]
+    \draw[refline] (axis cs:0,0) -- (axis cs:1,0);
+    \addplot[estavel]        table[x=z,y=theta] {../results/autofuncoes.dat};
+    \addplot[curva, paletaC] table[x=z,y=w]     {../results/autofuncoes.dat};
+    \legend{$\hat\theta(z)$,$\hat w(z)$}
+    \node[anchor=south, font=\scriptsize, CorRef] at (axis cs:0.15,0.05) {parede};
+    \node[anchor=south, font=\scriptsize, CorRef] at (axis cs:0.85,0.05) {interface};
+  \end{axis}
+\end{tikzpicture}
